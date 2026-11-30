@@ -16,7 +16,7 @@
  *   retour   { paiement }                      -> { code } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 const LIMITE_CODE_JOUR = 15;
 const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };

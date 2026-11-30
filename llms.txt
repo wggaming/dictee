@@ -1,0 +1,13 @@
+# Ma dictée : dictées lues à voix haute, du CP au CM2
+
+> Site français gratuit de dictées pour les enfants du CP au CM2. La dictée est lue à voix haute par le navigateur, phrase par phrase, avec un gros bouton pause et la possibilité de réécouter un morceau ou la phrase entière, pour que l'enfant la fasse seul sur téléphone ou tablette. Le texte est affiché à la fin pour se corriger. Sans inscription. Édité par Wagram Conseil (France).
+
+## Pages
+- [Ma dictée, accueil](https://dictee.wagramconseil.fr/): choisir le niveau et lancer une dictée lue à voix haute.
+
+## Autres sites du même éditeur
+- [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2).
+- [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.
+
+## Optional
+- [Informations légales](https://dictee.wagramconseil.fr/legal.html)

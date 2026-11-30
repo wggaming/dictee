@@ -107,3 +107,4 @@ a.achat{text-decoration:none}
 .carte-photo small{display:block;color:var(--muted);font-size:15px;line-height:1.35;margin-top:2px}
 .code-achat{font:800 28px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-align:center;background:var(--soft);border-radius:14px;padding:14px;margin:10px 0}
 .petit{font-size:14px;margin-top:4px}
+.carte-lien{color:var(--ink);text-decoration:none;border-style:solid;border-color:var(--line)}

@@ -1,5 +1,8 @@
 import assert from 'assert';
-import { comparer, codeNumero, verifierCode } from '../worker/worker.js';
+import { readFileSync } from 'fs';
+// le Worker n'exporte que son gestionnaire : on charge le fichier en exposant ses fonctions internes
+const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode };';
+const { comparer, codeNumero, verifierCode } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const f = comparer('Les enfants ont planté des graines dans le jardin.', 'Les enfant on planter des graine dans le jardin');
 assert.deepStrictEqual(f, [{ attendu: 'enfants', ecrit: 'enfant' }, { attendu: 'ont', ecrit: 'on' }, { attendu: 'planté', ecrit: 'planter' }, { attendu: 'graines', ecrit: 'graine' }]);
 assert.deepStrictEqual(comparer('Le chat dort.', 'Le chat dort'), []);

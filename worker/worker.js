@@ -66,13 +66,13 @@ async function hmac(seed, msg) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(seed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)));
 }
-export async function codeNumero(seed, i) {
+async function codeNumero(seed, i) {
   const num = [Math.floor(i / 1024) % 32, Math.floor(i / 32) % 32, i % 32].map(x => ALPHA[x]).join('');
   const sig = await hmac(seed, 'DI:' + i);
   let s = num; for (let j = 0; j < 7; j++) s += ALPHA[sig[j] & 31];
   return 'DI-' + s.slice(0, 5) + '-' + s.slice(5);
 }
-export async function verifierCode(code, seed) {
+async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!/^DI[A-Z0-9]{10}$/.test(c)) return false;
@@ -161,7 +161,7 @@ Réponds : {"titre":"titre court","regles":["règle travaillée"],"texte":"la di
 }
 
 /* Comparaison mot à mot (plus longue sous-suite commune) : renvoie les mots attendus mal écrits ou oubliés. */
-export function comparer(attendu, ecrit) {
+function comparer(attendu, ecrit) {
   const norm = s => String(s).replace(/[’`]/g, '\'').replace(/[«»"“”.,;:!?…()]/g, ' ').split(/\s+/).filter(Boolean);
   const A = norm(attendu), E = norm(ecrit);
   const eq = (a, e) => a.toLowerCase() === e.toLowerCase();

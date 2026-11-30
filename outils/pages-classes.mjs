@@ -85,6 +85,7 @@ ${ctx.N.map(n => `- [Dictée ${n.nom} (${n.age})](${SITE}dictee-${n.id}.html): $
 ## Autres pages
 - [Accueil](${SITE}): choisir sa classe et commencer.
 - [Mentions légales, CGV, confidentialité](${SITE}legal.html)
-- [Tables Express](https://jeux.wagramconseil.fr/): les tables de multiplication en jeu, du même éditeur.
+- [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
+- [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.
 `);
 console.log('ok', pages.join(' '));

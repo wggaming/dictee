@@ -5,12 +5,15 @@
  * Réglages (Cloudflare > Workers > dictee-ia > Settings) :
  *   - Bindings : Workers AI, nom de variable AI
  *   - Variables and Secrets : SEED (secret) = graine des codes d'achat (fichier privé, jamais dans le dépôt)
+ *                             MOLLIE_KEY (secret) = clé API Mollie live_… (paiement du code à 6,99 €)
  *
  * Actions (POST JSON) :
  *   lecon    { image, niveau, code? }          -> { titre, regles, mots, texte }   (sans code : 3 par jour et par adresse IP)
  *   corriger { image, texte, niveau, code }    -> { transcription, fautes:[{ecrit, attendu, regle}] }
  *   adapter  { fautes, texte, niveau, code }   -> { titre, regles, texte }
  *   code     { code }                          -> { ok:true }
+ *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
+ *   retour   { paiement }                      -> { code } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
@@ -18,6 +21,8 @@ const LIMITE_CODE_JOUR = 15;
 const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PRIX = '6.99';
+const SITE = 'https://dictee.wagramconseil.fr';
 
 export default {
   async fetch(req, env, ctx) {
@@ -38,6 +43,8 @@ export default {
       const codeOk = d.code ? await verifierCode(d.code, env.SEED) : false;
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
+      if (d.action === 'acheter') return rep(await acheter(env, ORIGINES.includes(origine) ? origine : SITE));
+      if (d.action === 'retour') return rep(await retour(env, String(d.paiement || '')));
 
       // limites quotidiennes (approximatives : compteur en cache par centre de données)
       const ip = req.headers.get('CF-Connecting-IP') || 'x';
@@ -80,6 +87,27 @@ async function verifierCode(code, seed) {
   if (v.some(x => x < 0)) return false;
   const i = v[0] * 1024 + v[1] * 32 + v[2];
   return (await codeNumero(seed, i)).replace(/-/g, '') === c;
+}
+
+/* ---------- Paiement Mollie : le code est rendu directement au retour sur le site ---------- */
+async function mollie(env, method, path, body) {
+  const r = await fetch('https://api.mollie.com/v2/' + path, { method, headers: { Authorization: 'Bearer ' + env.MOLLIE_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json();
+  if (!r.ok) throw new Error('Mollie ' + r.status + ' ' + (d.detail || ''));
+  return d;
+}
+async function acheter(env, site) {
+  const p = await mollie(env, 'POST', 'payments', { amount: { currency: 'EUR', value: PRIX }, description: 'Ma dictée : code à vie (photos et corrections)', redirectUrl: site + '/?achat=1', metadata: { produit: 'dictee' } });
+  return { url: p._links.checkout.href, paiement: p.id };
+}
+async function retour(env, id) {
+  if (!/^tr_[A-Za-z0-9]+$/.test(id)) return { erreur: 'non_paye' };
+  const p = await mollie(env, 'GET', 'payments/' + id);
+  if (!p.metadata || p.metadata.produit !== 'dictee' || p.amount.value !== PRIX) return { erreur: 'non_paye' };
+  if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
+  if (p.status !== 'paid') return { erreur: 'non_paye' };
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
+  return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768) };
 }
 
 async function compteur(cle, incrementer) {

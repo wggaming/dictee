@@ -26,6 +26,8 @@ await p.route('**/ia', async r => {
   const rep = { code: { ok: true },
     lecon: { titre: 'Les noms en -al', regles: ['pluriel des noms en -al'], mots: ['cheval', 'journal'], texte: 'Au marché, les chevaux tirent une charrette. Le marchand lit les journaux du matin.' },
     corriger: { transcription: 'x', fautes: [{ ecrit: 'cheval', attendu: 'chevaux', regle: 'Les noms en -al font leur pluriel en -aux.' }] },
+    acheter: { url: 'http://localhost:8080/?achat=1', paiement: 'tr_test123' },
+    retour: { code: 'DI-AABSC-G83E3' },
     adapter: { titre: 'Sur mes erreurs', regles: ['-al / -aux'], texte: 'Les animaux du zoo mangent. Les chevaux galopent dans les prés.' } }[d.action];
   r.fulfill({ contentType: 'application/json', body: JSON.stringify(rep) });
 });
@@ -67,8 +69,17 @@ assert.match(await p.textContent('#score'), /1 mot à revoir/);
 await p.screenshot({ path: OUT + '/5-correction.png', fullPage: true });
 console.log('morceaux dits :', dits.filter(t => /virgule|point/.test(t)).slice(0, 4));
 
-// fonctions payantes : saisie du code, photo de la copie, dictée adaptée
+// achat : création du paiement, retour sur le site, code affiché
 assert(await p.isVisible('#bloc-premium'));
+const dictee = await p.evaluate(() => ({ d: window.__dictee.dictee, n: window.__dictee.niveau }));
+await p.click('#lien-achat');
+await p.waitForSelector('.code-achat');
+assert.strictEqual(await p.textContent('.code-achat'), 'DI-AABSC-G83E3');
+await p.screenshot({ path: OUT + '/5b-achat.png' });
+assert.strictEqual(await p.evaluate(() => localStorage.getItem('dictee.code')), '"DI-AABSC-G83E3"');
+await p.evaluate(() => localStorage.removeItem('dictee.code'));
+// fonctions payantes : saisie du code, photo de la copie, dictée adaptée
+await p.click('.niv[data-niv="ce1"]'); await p.locator('#liste-dictees .item').first().click(); await p.click('#btn-go'); await p.click('#btn-fin');
 await p.fill('#saisie-code', 'DI-AABSC-G83E3'); await p.locator('#bloc-premium').screenshot({ path: OUT + '/premium.png' }); await p.click('#ok-code');
 await p.waitForSelector('text=Photographier ma copie');
 await p.click('text=Photographier ma copie');
@@ -88,7 +99,7 @@ await p.waitForSelector('#go-lecon');
 await p.screenshot({ path: OUT + '/7-lecon.png', fullPage: true });
 await p.click('#go-lecon');
 assert.match(await p.evaluate(() => window.__dictee.dictee.x), /chevaux/);
-assert.deepStrictEqual(appelsIA, ['code', 'corriger', 'adapter', 'lecon']);
+assert.deepStrictEqual(appelsIA, ['acheter', 'retour', 'code', 'corriger', 'adapter', 'lecon']);
 // page légale
 await p.goto('http://localhost:8080/legal.html');
 assert.match(await p.textContent('#cgv'), /6,99/);

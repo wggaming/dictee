@@ -6,7 +6,7 @@ Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil
 
 | Je veux changer… | Fichier |
 | --- | --- |
-| Le prix affiché, le lien de paiement Mollie, l'adresse du service IA, le nombre de dictées-leçon offertes | `reglages.js` (et le prix dans `legal.html`, bloc « Identité du vendeur ») |
+| Le prix affiché, l'achat en ligne (oui/non), l'adresse du service IA, le nombre de dictées-leçon offertes | `reglages.js` (et le prix dans `legal.html`, bloc « Identité du vendeur ») |
 | Les dictées gratuites, les niveaux (vitesse de lecture, temps d'écriture par mot, longueur des morceaux) | `js/dictees.js` |
 | Le découpage en phrases et morceaux, la ponctuation dite à voix haute | `js/lecteur.js` |
 | Les écrans, la lecture, la correction, les fonctions photo | `js/app.js` |
@@ -18,6 +18,7 @@ Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil
 ## Service IA (gratuit)
 
 Cloudflare Workers AI, plan gratuit (10 000 neurones par jour ; au-delà, les appels échouent, rien n'est facturé), modèle Mistral Small 3.1. Worker `dictee-ia` du compte Cloudflare de Wagram Conseil, avec le binding Workers AI `AI` et le secret `SEED` (graine des codes, jamais dans ce dépôt).
+Achat : le Worker crée le paiement Mollie (6,99 €, secret `MOLLIE_KEY`) ; au retour sur le site (`?achat=1`), il vérifie le paiement et rend le code, affiché et enregistré sur l'appareil.
 Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA256(SEED, 'DI:' + n°) (7 caractères), vérifiés par le Worker.
 
 ## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)

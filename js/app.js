@@ -383,10 +383,14 @@
     var div = document.createElement('div');
     div.innerHTML = (raison ? '<p><b>' + echap(raison) + '</b></p>' : '') +
       '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +
-      (PAYMENT_URL ? '<a class="gros principal achat" href="' + PAYMENT_URL + '" id="lien-achat">Obtenir un code' + (PRICE_LABEL ? ' (' + PRICE_LABEL + ')' : '') + '</a>' : '<p class="muted">Bientôt disponible.</p>') +
+      (ACHAT_EN_LIGNE ? '<button class="gros principal" type="button" id="lien-achat">Obtenir un code à vie (' + PRICE_LABEL + ')</button><p class="muted petit">Paiement sécurisé Mollie. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions</a></p>' : '<p class="muted">Bientôt disponible.</p>') +
       '<div class="ligne-code"><input id="saisie-code" placeholder="J\'ai un code" autocomplete="off" autocapitalize="characters"><button class="secondaire" type="button" id="ok-code">OK</button></div>';
     box.appendChild(div);
-    var l = $('lien-achat'); if (l) l.addEventListener('click', function () { track('clic-achat'); });
+    var l = $('lien-achat'); if (l) l.addEventListener('click', function () {
+      track('clic-achat'); l.disabled = true; l.textContent = 'Ouverture du paiement…';
+      IA.appeler('acheter', {}).then(function (r) { store.set('paiement', r.paiement); location.href = r.url; })
+        .catch(function (e) { l.disabled = false; l.textContent = 'Obtenir un code à vie (' + PRICE_LABEL + ')'; alerteDans(div, IA.message(e)); });
+    });
     $('ok-code').addEventListener('click', function () {
       var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
       if (!/^DI-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-).');
@@ -399,6 +403,23 @@
   function echap(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]; }); }
 
   Array.prototype.forEach.call(document.querySelectorAll('.js-mail'), function (a) { a.href = 'mailto:' + CONTACT_EMAIL; });
+  /* Retour de la page de paiement : on récupère le code et on l'affiche */
+  function retourAchat(essai) {
+    var id = store.get('paiement', ''); if (!id) return;
+    var box = $('achat-retour'); box.hidden = false;
+    box.innerHTML = '<p class="attente"><span class="spin"></span> Je vérifie ton paiement…</p>';
+    IA.appeler('retour', { paiement: id }).then(function (r) {
+      if (r.attente) { if (essai < 8) return setTimeout(function () { retourAchat(essai + 1); }, 4000); box.innerHTML = '<p>Le paiement est encore en cours. Recharge la page dans une minute.</p>'; return; }
+      store.set('code', r.code); store.set('paiement', ''); track('achat-ok');
+      box.innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + echap(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur un autre téléphone ou une tablette.</p>';
+      $('bloc-lecon').hidden = !iaActive;
+    }).catch(function (e) {
+      if (e.code === 'non_paye') { store.set('paiement', ''); box.innerHTML = '<p>Le paiement n\'a pas abouti : rien n\'a été débité. Tu peux réessayer quand tu veux.</p>'; return; }
+      box.innerHTML = '<p>' + echap(IA.message(e)) + ' Si tu as payé, écris-nous à ' + echap(CONTACT_EMAIL) + ' : on t\'envoie ton code.</p>';
+    });
+  }
+  if (/[?&]achat=1/.test(location.search) && iaActive) retourAchat(0);
+
   rafraichirMes();
   try { history.replaceState({ ecran: 'accueil' }, '', location.pathname); } catch (e) {}
   window.__dictee = etat; // pour les tests

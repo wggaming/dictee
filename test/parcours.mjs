@@ -19,7 +19,7 @@ await p.addInitScript(() => {
     cancel() { clearTimeout(this.q); this.speaking = false; }, resume() {} };
   Object.defineProperty(window, 'speechSynthesis', { value: s }); window.SpeechSynthesisUtterance = U;
 });
-await p.route('**/reglages.js', async r => { const res = await r.fetch(); let t = await res.text(); t = t.replace("IA_URL = ''", "IA_URL = 'http://localhost:8080/ia'"); r.fulfill({ response: res, body: t }); });
+await p.route('**/reglages.js', async r => { const res = await r.fetch(); let t = await res.text(); t = t.replace(/IA_URL = '[^']*'/, "IA_URL = 'http://localhost:8080/ia'"); r.fulfill({ response: res, body: t }); });
 const appelsIA = [];
 await p.route('**/ia', async r => {
   const d = JSON.parse(r.request().postData()); appelsIA.push(d.action);

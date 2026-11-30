@@ -17,7 +17,23 @@
     window.scrollTo(0, 0);
     if (pousser !== false) try { history.pushState({ ecran: nom }, '', nom === 'accueil' ? '#/' : '#/' + nom); } catch (e) {}
     document.body.dataset.ecran = nom;
+    garderEcranAllume(nom === 'dictee');
   }
+
+  /* L'écran reste allumé pendant la dictée (y compris en pause) ; il peut se mettre en veille ailleurs. */
+  var verrou = null, veutVerrou = false;
+  function garderEcranAllume(oui) {
+    veutVerrou = oui;
+    if (!('wakeLock' in navigator)) return;
+    if (oui && !verrou) {
+      navigator.wakeLock.request('screen').then(function (v) {
+        if (!veutVerrou) { v.release(); return; }
+        verrou = v; v.addEventListener('release', function () { if (verrou === v) verrou = null; });
+      }).catch(function () {});
+    } else if (!oui && verrou) { var v = verrou; verrou = null; v.release().catch(function () {}); }
+  }
+  // le navigateur lâche le verrou quand l'onglet est caché : on le reprend au retour
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && veutVerrou) garderEcranAllume(true); });
   window.addEventListener('popstate', function (ev) {
     var nom = ev.state && ev.state.ecran;
     if (nom === 'dictee') nom = 'pret'; // revenir en arrière pendant une dictée = la mettre en pause sur l'écran « prêt »
@@ -423,4 +439,5 @@
   rafraichirMes();
   try { history.replaceState({ ecran: 'accueil' }, '', location.pathname); } catch (e) {}
   window.__dictee = etat; // pour les tests
+  var lt = $('lien-tables'); if (lt) lt.addEventListener('click', function () { track('clic-site-tables'); });
 })();

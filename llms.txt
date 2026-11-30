@@ -1,0 +1,15 @@
+# Ma dictée (dictées pour enfants lues à voix haute)
+
+> Site français de dictées pour les enfants du CP au CM2. Le navigateur lit la dictée à voix haute (texte entier, puis morceau par morceau avec la ponctuation, puis relecture) : l'enfant s'entraîne seul sur téléphone, tablette ou ordinateur, avec un gros bouton pause, la réécoute du dernier morceau ou de la phrase, et le texte affiché à la fin pour se corriger. Dictées gratuites, sans inscription ni publicité. En option (6,99 € une seule fois, sans abonnement) : dictée inventée à partir d'une photo de la leçon, correction d'une copie photographiée et nouvelle dictée sur les erreurs. Site édité par WG Conseil (France).
+
+## Dictées par classe
+- [Dictée CP (6-7 ans)](https://dictee.wagramconseil.fr/dictee-cp.html): Des phrases courtes avec des mots simples.
+- [Dictée CE1 (7-8 ans)](https://dictee.wagramconseil.fr/dictee-ce1.html): Le pluriel, les accords simples, les sons difficiles.
+- [Dictée CE2 (8-9 ans)](https://dictee.wagramconseil.fr/dictee-ce2.html): Le présent, l'imparfait, les accords dans le groupe nominal.
+- [Dictée CM1 (9-10 ans)](https://dictee.wagramconseil.fr/dictee-cm1.html): Le passé composé, le passé simple, les homophones.
+- [Dictée CM2 (10-11 ans)](https://dictee.wagramconseil.fr/dictee-cm2.html): Des textes plus longs et tous les accords.
+
+## Autres pages
+- [Accueil](https://dictee.wagramconseil.fr/): choisir sa classe et commencer.
+- [Mentions légales, CGV, confidentialité](https://dictee.wagramconseil.fr/legal.html)
+- [Tables Express](https://jeux.wagramconseil.fr/): les tables de multiplication en jeu, du même éditeur.

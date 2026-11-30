@@ -437,7 +437,10 @@
   if (/[?&]achat=1/.test(location.search) && iaActive) retourAchat(0);
 
   rafraichirMes();
+  var rechercheInitiale = location.search, classeDemandee = /[?&]classe=([a-z0-9]+)/.exec(rechercheInitiale);
   try { history.replaceState({ ecran: 'accueil' }, '', location.pathname); } catch (e) {}
+  // lien direct vers une classe depuis les pages dictee-<classe>.html : ?classe=ce1
+  if (classeDemandee && niveauParId[classeDemandee[1]] && !/[?&]achat=1/.test(rechercheInitiale)) ouvrirNiveau(classeDemandee[1]);
   window.__dictee = etat; // pour les tests
   var lt = $('lien-tables'); if (lt) lt.addEventListener('click', function () { track('clic-site-tables'); });
 })();

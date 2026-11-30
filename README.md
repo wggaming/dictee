@@ -14,6 +14,7 @@ Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil
 | Le service IA (Cloudflare Worker `dictee-ia`) : consignes données au modèle, limites par jour, vérification des codes | `worker/worker.js` (à recoller dans Cloudflare après modification) |
 | Les couleurs | `site.css` |
 | Mentions légales, CGV, confidentialité | `legal.html` |
+| Les pages par classe (dictee-cp.html … dictee-cm2.html), le sitemap et llms.txt | générés depuis `js/dictees.js` : `node outils/pages-classes.mjs` après tout ajout de dictée |
 
 ## Service IA (gratuit)
 

@@ -108,3 +108,4 @@ a.achat{text-decoration:none}
 .code-achat{font:800 28px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-align:center;background:var(--soft);border-radius:14px;padding:14px;margin:10px 0}
 .petit{font-size:14px;margin-top:4px}
 .carte-lien{color:var(--ink);text-decoration:none;border-style:solid;border-color:var(--line)}
+.fiche{margin-top:10px;padding:12px 16px}.fiche summary{cursor:pointer;font-size:18px}.fiche summary small{color:var(--muted);font-weight:500;font-size:14px;margin-left:6px}.fiche p{margin:10px 0 0}

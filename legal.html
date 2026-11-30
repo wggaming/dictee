@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informations légales</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root { --bg:#f3f5f8; --card:#ffffff; --ink:#18202e; --muted:#5b6577; --violet:#2b4bd6; --coral:#2b4bd6; --mint:#13804a; --line:#d9dee7; --key:#e8ecf3; --warn:#fff3c4; --warnink:#5a4300; --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"Inter",system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#10141c; --card:#181e29; --ink:#e8ecf3; --muted:#9aa4b6; --violet:#7d95ff; --coral:#7d95ff; --mint:#45c483; --line:#2a3242; --key:#222a38; --warn:#4a3d0a; --warnink:#ffe9a0; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#10141c; --card:#181e29; --ink:#e8ecf3; --muted:#9aa4b6; --violet:#7d95ff; --coral:#7d95ff; --mint:#45c483; --line:#2a3242; --key:#222a38; --warn:#4a3d0a; --warnink:#ffe9a0; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); font-weight:500; font-size:16px; line-height:1.6;
+  padding-block:20px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); }
+.wrap { max-width:720px; margin:0 auto; }
+.back { display:inline-block; color:var(--muted); font-weight:800; font-size:15px; text-decoration:none; padding:6px 0 12px; }
+.card { background:var(--card); border-radius:14px; padding:24px; border:1px solid var(--line); margin-bottom:20px; }
+h1 { font-family:var(--display); font-weight:800; font-size:34px; line-height:1.1; margin:0 0 12px; }
+h2 { font-family:var(--display); font-weight:800; font-size:26px; line-height:1.15; margin:0 0 10px; }
+h3 { font-size:18px; margin:18px 0 4px; }
+p { margin:0 0 10px; } ul { margin:0 0 10px; padding-left:22px; }
+a { color:var(--violet); text-underline-offset:3px; }
+nav.toc { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; font-size:15px; }
+.todo { background:var(--warn); color:var(--warnink); padding:0 6px; border-radius:6px; font-weight:800; }
+.note { background:var(--warn); color:var(--warnink); border-radius:12px; padding:10px 14px; font-size:15px; margin-bottom:16px; }
+.small { color:var(--muted); font-size:14px; }
+</style>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Accueil</a>
+  <h1>Informations légales</h1>
+  <nav class="toc"><a href="#mentions">Mentions légales</a><a href="#cgv">Conditions de vente</a><a href="#confidentialite">Confidentialité</a></nav>
+
+  <div class="note" id="todo-note" hidden>Les passages surlignés en jaune sont à compléter dans le fichier <b>legal.html</b> (bloc « Identité du vendeur » en bas de la page). Ce message disparaît quand tout est rempli.</div>
+
+  <section class="card" id="mentions">
+    <h2>Mentions légales</h2>
+    <h3>Éditeur du site</h3>
+    <p><span data-f="nom"></span>, <span data-f="forme"></span><br>
+    Adresse : <span data-f="adresse"></span><br>
+    Immatriculation : <span data-f="siret"></span><br>
+    <span data-f="tva-ligne"></span>
+    Directeur de la publication : <span data-f="dirpub"></span><br>
+    Contact : <a data-f="mail-link" href="#"></a></p>
+    <h3>Hébergement</h3>
+    <p>Le site est hébergé par GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+    <h3>Paiement</h3>
+    <p>Les paiements sont traités par Mollie B.V. Aucune donnée bancaire ne transite par ce site.</p>
+  </section>
+
+  <section class="card" id="cgv">
+    <h2>Conditions générales de vente</h2>
+    <h3>1. Objet</h3>
+    <p>Les présentes conditions régissent la vente du code d'accès aux fonctions photo du site « Ma dictée » (dictee.wagramconseil.fr, « le Site »), proposé par l'éditeur désigné dans les mentions légales.</p>
+    <h3>2. Offre et prix</h3>
+    <p>Les dictées lues à voix haute et la correction affichée sont gratuites. Le code donne accès, sans limite de durée, aux fonctions photo : dictée inventée à partir d'une leçon photographiée, correction d'une copie photographiée et nouvelle dictée sur les erreurs, dans la limite de 15 photos par jour. Il est vendu <b><span class="js-price"></span> TTC</b>, en un seul paiement, sans abonnement. Le prix est celui affiché sur le Site au moment de la commande.</p>
+    <h3>3. Commande, paiement et livraison</h3>
+    <p>Le paiement se fait sur la page sécurisée de Mollie. Le code s'affiche sur le Site dès le retour de la page de paiement et reste enregistré sur l'appareil ; en cas de problème, écrire à l'adresse de contact avec la référence du paiement : le code est envoyé dans un délai de <span data-f="delai"></span>.</p>
+    <h3>4. Droit d'utilisation</h3>
+    <p>Le code est destiné à un foyer et ne doit pas être revendu ni diffusé publiquement.</p>
+    <h3>5. Droit de rétractation</h3>
+    <p>Pour un contenu numérique fourni sans support matériel, le client dispose en principe de 14 jours pour se rétracter. En payant, le client demande l'accès immédiat au code et reconnaît qu'il perd son droit de rétractation dès l'activation du code (article L221-28 13° du Code de la consommation).</p>
+    <h3>6. Nature du service</h3>
+    <p>Les dictées inventées et les corrections par photo sont produites par un modèle d'intelligence artificielle. Elles peuvent comporter des erreurs, notamment quand l'écriture est difficile à lire : le texte de référence reste affiché pour vérifier. Le service dépend d'un quota quotidien de calcul : il peut être momentanément indisponible. Si le service ne fonctionne pas durablement, l'éditeur rembourse la commande. Contact : <a class="js-mail" href="#"></a>.</p>
+    <h3>7. Médiation et droit applicable</h3>
+    <p>Les présentes conditions sont soumises au droit français.<span id="med-phrase" hidden> En cas de litige, le client peut recourir gratuitement à un médiateur de la consommation : <span data-f="mediateur"></span>.</span></p>
+  </section>
+
+  <section class="card" id="confidentialite">
+    <h2>Politique de confidentialité</h2>
+    <h3>Ce qui reste sur l'appareil</h3>
+    <p>La lecture à voix haute utilise la voix de l'appareil. Les dictées faites, les mots marqués comme fautes, les dictées créées et le code d'accès sont enregistrés dans le navigateur (stockage local) et ne sont pas envoyés à l'éditeur.</p>
+    <h3>Les photos</h3>
+    <p>Une photo de leçon ou de copie est envoyée au service de calcul Workers AI de Cloudflare, Inc. pour être lue, puis elle n'est pas conservée par l'éditeur. Ne photographiez ni visage ni nom : cachez le prénom de l'enfant s'il est écrit sur la feuille.</p>
+    <h3>À l'achat</h3>
+    <p>Les données de paiement sont traitées par Mollie ; l'éditeur reçoit la référence et le montant du paiement, et les coordonnées que Mollie transmet. Ces données servent uniquement à la livraison, à l'assistance et à la comptabilité (base légale : exécution du contrat), et sont conservées pendant la durée légale d'archivage des pièces comptables (10 ans).</p>
+    <h3>Statistiques de visite</h3>
+    <p>Le service GoatCounter compte les pages vues et les étapes du site, sans cookie et sans identifiant permettant de reconnaître un visiteur.</p>
+    <h3>Prestataires</h3>
+    <p>GitHub (hébergement), Cloudflare (lecture des photos par IA), Mollie (paiement), GoatCounter (statistiques anonymes).</p>
+    <h3>Vos droits</h3>
+    <p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à <a class="js-mail" href="#"></a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+  </section>
+  <p class="small">Dernière mise à jour : <span data-f="maj"></span></p>
+</div>
+
+<script>
+/* ===== Identité du vendeur : à compléter une fois ===== */
+var SELLER = {
+  nom:      'WG Conseil',
+  forme:    'société par actions simplifiée au capital de 1 000 €',
+  adresse:  '45 boulevard Gouvion-Saint-Cyr, 75017 Paris',
+  siret:    'SIREN 993 059 294, SIRET 993 059 294 00013',
+  tva:      'TVA intracommunautaire FR16 993 059 294',
+  tvaNote:  '',   // ex. 'TVA non applicable, art. 293 B du CGI' si franchise en base
+  dirpub:   'le président de la société (représentant légal)',
+  delai:    '24 heures ouvrées',
+  mediateur:'',   // nom et site du médiateur auquel ton activité est rattachée
+  maj:      '30 novembre 2026'
+};
+var CONTACT_EMAIL = 'matthieu@wagramconseil.fr';
+var PRICE_LABEL = '6,99 €';
+
+(function () {
+  var missing = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (el) {
+    var k = el.getAttribute('data-f');
+    if (k === 'mail-link') { el.href = 'mailto:' + CONTACT_EMAIL; el.textContent = CONTACT_EMAIL; return; }
+    if (k === 'tva-ligne') {
+      var t = SELLER.tva || SELLER.tvaNote;
+      el.textContent = t ? t : '';
+      if (t) el.appendChild(document.createElement('br'));
+      return;
+    }
+    var v = SELLER[k];
+    if (v) { el.textContent = v; if (k === 'mediateur') document.getElementById('med-phrase').hidden = false; }
+    else if (k !== 'mediateur') { el.textContent = ''; }
+  });
+  if (!SELLER.tva && !SELLER.tvaNote) { /* ligne TVA absente : rien à afficher */ }
+  document.getElementById('todo-note').hidden = missing === 0;
+  Array.prototype.forEach.call(document.querySelectorAll('.js-price'), function (e) { e.textContent = PRICE_LABEL; });
+  Array.prototype.forEach.call(document.querySelectorAll('.js-mail'), function (a) { a.href = 'mailto:' + CONTACT_EMAIL; a.textContent = CONTACT_EMAIL; });
+})();
+</script>
+<script src="stats.js"></script>
+</body>
+</html>

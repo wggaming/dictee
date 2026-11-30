@@ -1,0 +1,30 @@
+# Ma dictée (dictee.wagramconseil.fr)
+
+Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil : l'enfant s'entraîne seul sur téléphone ou tablette (gros bouton pause, réécouter le morceau, reprendre la phrase, texte affiché à la fin pour se corriger). Avec un code payant : dictée inventée à partir d'une photo de leçon, correction d'une copie photographiée, nouvelle dictée sur les erreurs. Site statique GitHub Pages, branche `main` = production.
+
+## Où modifier quoi
+
+| Je veux changer… | Fichier |
+| --- | --- |
+| Le prix affiché, l'achat en ligne (oui/non), l'adresse du service IA, le nombre de dictées-leçon offertes | `reglages.js` (et le prix dans `legal.html`, bloc « Identité du vendeur ») |
+| Les dictées gratuites, les niveaux (vitesse de lecture, temps d'écriture par mot, longueur des morceaux) | `js/dictees.js` |
+| Le découpage en phrases et morceaux, la ponctuation dite à voix haute | `js/lecteur.js` |
+| Les écrans, la lecture, la correction, les fonctions photo | `js/app.js` |
+| Les appels au service IA et les messages d'erreur | `js/ia.js` |
+| Le service IA (Cloudflare Worker `dictee-ia`) : consignes données au modèle, limites par jour, vérification des codes | `worker/worker.js` (à recoller dans Cloudflare après modification) |
+| Les couleurs | `site.css` |
+| Mentions légales, CGV, confidentialité | `legal.html` |
+
+## Service IA (gratuit)
+
+Cloudflare Workers AI, plan gratuit (10 000 neurones par jour ; au-delà, les appels échouent, rien n'est facturé), modèle Mistral Small 3.1. Worker `dictee-ia` du compte Cloudflare de Wagram Conseil, avec le binding Workers AI `AI` et le secret `SEED` (graine des codes, jamais dans ce dépôt).
+Achat : le Worker crée le paiement Mollie (6,99 €, secret `MOLLIE_KEY`) ; au retour sur le site (`?achat=1`), il vérifie le paiement et rend le code, affiché et enregistré sur l'appareil.
+Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA256(SEED, 'DI:' + n°) (7 caractères), vérifiés par le Worker.
+
+## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)
+
+Événements : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `clic-achat`, `code-ok`, `ia-erreur-<code>`.
+
+## Tests
+
+`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright).

@@ -1,0 +1,215 @@
+/**
+ * Service IA de « Ma dictée » (dictee.wagramconseil.fr) : Cloudflare Worker, plan gratuit.
+ * Modèle : Mistral Small 3.1 sur Workers AI (gratuit jusqu'à 10 000 neurones par jour ; au-delà, les appels échouent, rien n'est facturé).
+ *
+ * Réglages (Cloudflare > Workers > dictee-ia > Settings) :
+ *   - Bindings : Workers AI, nom de variable AI
+ *   - Variables and Secrets : SEED (secret) = graine des codes d'achat (fichier privé, jamais dans le dépôt)
+ *                             MOLLIE_KEY (secret) = clé API Mollie live_… (paiement du code à 6,99 €)
+ *
+ * Actions (POST JSON) :
+ *   lecon    { image, niveau, code? }          -> { titre, regles, mots, texte }   (sans code : 3 par jour et par adresse IP)
+ *   corriger { image, texte, niveau, code }    -> { transcription, fautes:[{ecrit, attendu, regle}] }
+ *   adapter  { fautes, texte, niveau, code }   -> { titre, regles, texte }
+ *   code     { code }                          -> { ok:true }
+ *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
+ *   retour   { paiement }                      -> { code } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
+ */
+const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const LIMITE_CODE_JOUR = 15;
+const LIMITE_GRATUIT_JOUR = 3;
+const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PRIX = '6.99';
+const SITE = 'https://dictee.wagramconseil.fr';
+
+export default {
+  async fetch(req, env, ctx) {
+    const origine = req.headers.get('Origin') || '';
+    const cors = {
+      'Access-Control-Allow-Origin': ORIGINES.includes(origine) ? origine : ORIGINES[0],
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin'
+    };
+    const rep = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (req.method !== 'POST') return rep({ ok: true, service: 'dictee-ia' });
+    let d;
+    try { d = await req.json(); } catch (e) { return rep({ erreur: 'serveur' }, 400); }
+    try {
+      const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
+      const codeOk = d.code ? await verifierCode(d.code, env.SEED) : false;
+      if (d.code && !codeOk) return rep({ erreur: 'code' });
+      if (d.action === 'code') return rep({ ok: true });
+      if (d.action === 'acheter') return rep(await acheter(env, ORIGINES.includes(origine) ? origine : SITE));
+      if (d.action === 'retour') return rep(await retour(env, String(d.paiement || '')));
+
+      // limites quotidiennes (approximatives : compteur en cache par centre de données)
+      const ip = req.headers.get('CF-Connecting-IP') || 'x';
+      const cle = codeOk ? 'c:' + d.code : 'ip:' + ip;
+      if (d.action !== 'lecon' && !codeOk) return rep({ erreur: 'code_requis' });
+      const n = await compteur(cle);
+      if (n >= (codeOk ? LIMITE_CODE_JOUR : LIMITE_GRATUIT_JOUR)) return rep({ erreur: 'limite' });
+
+      let out;
+      if (d.action === 'lecon') out = await lecon(env, d.image, niveau);
+      else if (d.action === 'corriger') out = await corriger(env, d.image, String(d.texte || ''), niveau);
+      else if (d.action === 'adapter') out = await adapter(env, d.fautes || [], String(d.texte || ''), niveau);
+      else return rep({ erreur: 'serveur' }, 400);
+      if (!out.erreur) ctx.waitUntil(compteur(cle, true));
+      return rep(out);
+    } catch (e) {
+      const m = String(e && e.message || e);
+      if (/neuron|quota|limit|capacity|4006|3036/i.test(m)) return rep({ erreur: 'quota' });
+      return rep({ erreur: 'serveur', detail: m.slice(0, 200) });
+    }
+  }
+};
+
+/* ---------- Codes d'achat : DI-XXXXX-XXXXX = n° (3 car.) + signature HMAC (7 car.) ---------- */
+async function hmac(seed, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(seed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)));
+}
+async function codeNumero(seed, i) {
+  const num = [Math.floor(i / 1024) % 32, Math.floor(i / 32) % 32, i % 32].map(x => ALPHA[x]).join('');
+  const sig = await hmac(seed, 'DI:' + i);
+  let s = num; for (let j = 0; j < 7; j++) s += ALPHA[sig[j] & 31];
+  return 'DI-' + s.slice(0, 5) + '-' + s.slice(5);
+}
+async function verifierCode(code, seed) {
+  if (!seed) return false;
+  const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^DI[A-Z0-9]{10}$/.test(c)) return false;
+  const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
+  if (v.some(x => x < 0)) return false;
+  const i = v[0] * 1024 + v[1] * 32 + v[2];
+  return (await codeNumero(seed, i)).replace(/-/g, '') === c;
+}
+
+/* ---------- Paiement Mollie : le code est rendu directement au retour sur le site ---------- */
+async function mollie(env, method, path, body) {
+  const r = await fetch('https://api.mollie.com/v2/' + path, { method, headers: { Authorization: 'Bearer ' + env.MOLLIE_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json();
+  if (!r.ok) throw new Error('Mollie ' + r.status + ' ' + (d.detail || ''));
+  return d;
+}
+async function acheter(env, site) {
+  const p = await mollie(env, 'POST', 'payments', { amount: { currency: 'EUR', value: PRIX }, description: 'Ma dictée : code à vie (photos et corrections)', redirectUrl: site + '/?achat=1', metadata: { produit: 'dictee' } });
+  return { url: p._links.checkout.href, paiement: p.id };
+}
+async function retour(env, id) {
+  if (!/^tr_[A-Za-z0-9]+$/.test(id)) return { erreur: 'non_paye' };
+  const p = await mollie(env, 'GET', 'payments/' + id);
+  if (!p.metadata || p.metadata.produit !== 'dictee' || p.amount.value !== PRIX) return { erreur: 'non_paye' };
+  if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
+  if (p.status !== 'paid') return { erreur: 'non_paye' };
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
+  return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768) };
+}
+
+async function compteur(cle, incrementer) {
+  const jour = new Date().toISOString().slice(0, 10);
+  const url = 'https://compteur.dictee/' + encodeURIComponent(cle) + '/' + jour;
+  const cache = caches.default;
+  const r = await cache.match(url);
+  let n = r ? parseInt(await r.text(), 10) || 0 : 0;
+  if (incrementer) { n++; await cache.put(url, new Response(String(n), { headers: { 'Cache-Control': 'max-age=90000' } })); }
+  return n;
+}
+
+/* ---------- Appels au modèle ---------- */
+async function demander(env, systeme, texte, image) {
+  const contenu = image ? [{ type: 'text', text: texte }, { type: 'image_url', image_url: { url: image } }] : texte;
+  const r = await env.AI.run(MODELE, {
+    messages: [{ role: 'system', content: systeme }, { role: 'user', content: contenu }],
+    max_tokens: 1200, temperature: 0.4
+  });
+  const t = (r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '';
+  return typeof t === 'string' ? t : JSON.stringify(t);
+}
+function json(t) {
+  if (typeof t === 'object') return t;
+  const m = String(t).match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('réponse non JSON : ' + String(t).slice(0, 120));
+  return JSON.parse(m[0]);
+}
+function propre(t) {
+  return String(t || '').replace(/[’`]/g, '\'').replace(/[—–]\s?/g, '').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+}
+const SYS = 'Tu es professeur des écoles en France. Tu écris en français impeccable : orthographe, accords, conjugaison et ponctuation sans aucune faute. Tu réponds uniquement avec un objet JSON valide, sans texte autour.';
+
+async function lecon(env, image, niveau) {
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image || '')) return { erreur: 'image' };
+  const r = json(await demander(env, SYS,
+    `Voici la photo d'une leçon de français d'un élève de ${niveau}.
+1. Repère la ou les règles d'orthographe, de grammaire ou de conjugaison de la leçon, et la liste de mots à apprendre s'il y en a une.
+2. Écris une NOUVELLE dictée originale de ${LONGUEUR[niveau]} mots, adaptée à un élève de ${niveau}, qui applique ces règles plusieurs fois et réutilise le plus possible de mots de la leçon. Ne recopie pas les exemples de la leçon. Une petite histoire avec des phrases simples, des points et des virgules ; pas de tiret, pas de parenthèse, pas de guillemets, pas de chiffres.
+Si la photo ne contient pas de leçon lisible, réponds {"erreur":"pas_lecon"}.
+Sinon réponds : {"titre":"titre court","regles":["règle travaillée en quelques mots"],"mots":["mots de la leçon utilisés"],"texte":"la dictée"}`, image));
+  if (r.erreur) return { erreur: 'pas_lecon' };
+  if (!r.texte || r.texte.split(' ').length < 8) return { erreur: 'pas_lecon' };
+  return { titre: propre(r.titre).slice(0, 60) || 'Ma dictée', regles: (r.regles || []).slice(0, 4).map(propre), mots: (r.mots || []).slice(0, 30).map(propre), texte: propre(r.texte) };
+}
+
+async function corriger(env, image, texte, niveau) {
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image || '')) return { erreur: 'image' };
+  // 1. transcription fidèle (fautes comprises), 2. comparaison mot à mot faite ici (pas par l'IA), 3. explications
+  const t = json(await demander(env, 'Tu recopies des textes manuscrits d\'enfants exactement comme ils sont écrits, lettre par lettre, SANS JAMAIS corriger les fautes. Tu réponds uniquement en JSON.',
+    `Cette photo montre la dictée écrite à la main par un élève de ${niveau}. Recopie exactement ce qu'il a écrit, mot par mot, avec ses fautes d'orthographe, ses accents oubliés et ses erreurs d'accord : ne corrige rien. Ignore le prénom et la date. Pour un mot illisible écris ?.
+Réponds : {"transcription":"..."} ou {"erreur":"illisible"} si tu ne vois pas de texte manuscrit.`, image));
+  if (t.erreur || !t.transcription) return { erreur: 'illisible' };
+  const fautes = comparer(texte, t.transcription).slice(0, 25);
+  if (fautes.length) {
+    try {
+      const ex = json(await demander(env, SYS,
+        `Un élève de ${niveau} a fait ces fautes dans sa dictée (écrit → attendu) :
+${fautes.map((f, i) => `${i + 1}. ${f.ecrit || '(mot oublié)'} → ${f.attendu}`).join('\n')}
+Texte de la dictée : ${texte}
+Pour chaque faute, donne en une phrase courte et simple, pour un enfant, la règle ou l'astuce qui permet de l'éviter. Réponds : {"regles":["...", "..."]} dans le même ordre.`));
+      (ex.regles || []).forEach((r, i) => { if (fautes[i]) fautes[i].regle = propre(r); });
+    } catch (e) { /* les explications sont un plus : on rend les fautes sans elles */ }
+  }
+  return { transcription: t.transcription, fautes };
+}
+
+async function adapter(env, fautes, texte, niveau) {
+  const liste = fautes.slice(0, 15).map(f => (f.ecrit ? f.ecrit + ' → ' : '') + f.attendu + (f.regle ? ' (' + f.regle + ')' : '')).join('\n');
+  if (!liste) return { erreur: 'serveur' };
+  const r = json(await demander(env, SYS,
+    `Un élève de ${niveau} s'est trompé sur ces mots dans sa dictée :
+${liste}
+Dictée d'origine : ${texte}
+Écris une NOUVELLE dictée originale de ${LONGUEUR[niveau]} mots qui lui fait retravailler exactement ces difficultés : réutilise ces mots et d'autres mots qui suivent les mêmes règles, plusieurs fois. Une petite histoire avec des phrases simples, des points et des virgules ; pas de tiret, pas de parenthèse, pas de guillemets, pas de chiffres.
+Réponds : {"titre":"titre court","regles":["règle travaillée"],"texte":"la dictée"}`));
+  if (!r.texte) return { erreur: 'serveur' };
+  return { titre: propre(r.titre).slice(0, 60) || 'Sur mes erreurs', regles: (r.regles || []).slice(0, 4).map(propre), texte: propre(r.texte) };
+}
+
+/* Comparaison mot à mot (plus longue sous-suite commune) : renvoie les mots attendus mal écrits ou oubliés. */
+function comparer(attendu, ecrit) {
+  const norm = s => String(s).replace(/[’`]/g, '\'').replace(/[«»"“”.,;:!?…()]/g, ' ').split(/\s+/).filter(Boolean);
+  const A = norm(attendu), E = norm(ecrit);
+  const eq = (a, e) => a.toLowerCase() === e.toLowerCase();
+  const n = A.length, m = E.length, L = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = eq(A[i], E[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const fautes = []; let i = 0, j = 0, att = [], ecr = [];
+  const vider = () => {
+    if (!att.length && !ecr.length) return;
+    // aligne les blocs différents mot pour mot quand ils ont la même longueur, sinon un seul bloc
+    if (att.length === ecr.length) att.forEach((a, k) => { if (ecr[k] !== '?') fautes.push({ attendu: a, ecrit: ecr[k] }); });
+    else if (att.length) fautes.push({ attendu: att.join(' '), ecrit: ecr.filter(x => x !== '?').join(' ') });
+    att = []; ecr = [];
+  };
+  while (i < n && j < m) {
+    if (eq(A[i], E[j])) { vider(); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) att.push(A[i++]);
+    else ecr.push(E[j++]);
+  }
+  while (i < n) att.push(A[i++]);
+  while (j < m) ecr.push(E[j++]);
+  vider();
+  return fautes;
+}

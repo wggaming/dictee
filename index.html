@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dictée en ligne lue à voix haute, du CP au CM2 : l'enfant s'entraîne seul</title>
+<meta name="description" content="Dictées gratuites lues à voix haute pour les enfants du CP au CM2. Gros bouton pause, réécouter un morceau ou la phrase, correction affichée à la fin. Sur téléphone et tablette, sans inscription.">
+<link rel="canonical" href="https://dictee.wagramconseil.fr/">
+<meta property="og:title" content="Ma dictée : des dictées lues à voix haute, l'enfant s'entraîne seul">
+<meta property="og:description" content="Du CP au CM2. Pause, réécoute, correction affichée. Gratuit, sur téléphone et tablette.">
+<meta property="og:url" content="https://dictee.wagramconseil.fr/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#3d6cff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Mon enfant peut-il faire une dictée seul ?","acceptedAnswer":{"@type":"Answer","text":"Oui. Le site lit la dictée à voix haute, morceau par morceau, en disant la ponctuation. L'enfant peut faire pause, réécouter le dernier morceau ou reprendre la phrase. À la fin, le texte s'affiche pour qu'il se corrige."}},
+{"@type":"Question","name":"Pour quelles classes ?","acceptedAnswer":{"@type":"Answer","text":"Du CP au CM2. Chaque niveau a ses dictées, une vitesse de lecture et un temps d'écriture adaptés."}},
+{"@type":"Question","name":"Faut-il installer quelque chose ?","acceptedAnswer":{"@type":"Answer","text":"Non. Le site fonctionne dans le navigateur du téléphone, de la tablette ou de l'ordinateur, sans inscription. La voix est celle de l'appareil."}}]}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#/" data-nav="accueil">✏️ Ma <span>dictée</span></a>
+    <button class="ghost" id="btn-parents" type="button" aria-controls="parents">Parents</button>
+  </header>
+
+  <!-- 1. Accueil : choix de la classe -->
+  <section class="ecran" id="ecran-accueil">
+    <h1>Je fais ma dictée <em>tout seul</em></h1>
+    <p class="lead">Choisis ta classe. Le site te lit la dictée, tu écris sur ta feuille.</p>
+    <div class="niveaux" id="niveaux"></div>
+
+    <div class="bloc-photo" id="bloc-lecon" hidden>
+      <button class="carte-photo" type="button" id="btn-lecon">
+        <span class="ico">📷</span>
+        <span><b>Une dictée sur ma leçon</b><small>Prends ta leçon en photo : le site invente une dictée avec ses règles et ses mots.</small></span>
+      </button>
+    </div>
+
+    <div id="mes-dictees" hidden>
+      <h2>Mes dictées</h2>
+      <div class="liste" id="liste-mes"></div>
+    </div>
+
+    <section class="parents card" id="parents">
+      <h2>Pour les parents</h2>
+      <p><b>Votre enfant s'entraîne sans vous.</b> Le site lit la dictée comme en classe : d'abord le texte entier, puis morceau par morceau en disant la ponctuation, puis une relecture. Il laisse le temps d'écrire.</p>
+      <ul class="proof">
+        <li>Gros bouton pause</li><li>Réécouter le dernier morceau</li><li>Reprendre toute la phrase</li><li>Texte affiché à la fin pour se corriger</li><li>Du CP au CM2</li><li>Sans inscription, sans publicité</li>
+      </ul>
+      <p class="muted">La voix est celle de votre appareil : si elle n'est pas en français, ajoutez la voix « Français » dans les réglages de langue du téléphone ou de la tablette.</p>
+    </section>
+  </section>
+
+  <!-- 2. Liste des dictées d'un niveau -->
+  <section class="ecran" id="ecran-niveau" hidden>
+    <button class="retour" type="button" data-nav="accueil">← Classes</button>
+    <h1 id="niveau-titre"></h1>
+    <p class="lead" id="niveau-intro"></p>
+    <button class="gros secondaire" type="button" id="btn-hasard">🎲 Une dictée au hasard</button>
+    <div class="liste" id="liste-dictees"></div>
+  </section>
+
+  <!-- 3. Prêt ? -->
+  <section class="ecran" id="ecran-pret" hidden>
+    <button class="retour" type="button" id="retour-pret">← Dictées</button>
+    <div class="pret">
+      <div class="crayon">📝</div>
+      <h1>Prends ta feuille et ton crayon</h1>
+      <p class="lead">Écris ton prénom et la date. Quand tu es prêt, appuie sur le gros bouton.</p>
+      <button class="gros principal" type="button" id="btn-go">▶ C'est parti !</button>
+      <details class="options">
+        <summary>Réglages</summary>
+        <label class="switch"><input type="checkbox" id="opt-ponct" checked> Dire la ponctuation (« virgule », « point »)</label>
+        <label class="switch"><input type="checkbox" id="opt-attente"> J'appuie sur ▶ quand j'ai fini d'écrire chaque morceau</label>
+        <fieldset class="seg"><legend>Temps pour écrire</legend>
+          <label><input type="radio" name="tempo" value="1.5"> 🐢 Plus de temps</label>
+          <label><input type="radio" name="tempo" value="1" checked> Normal</label>
+          <label><input type="radio" name="tempo" value="0.7"> 🐇 Moins</label>
+        </fieldset>
+        <button class="lien" type="button" id="btn-test-voix">🔊 Tester la voix</button>
+      </details>
+      <p class="alerte" id="alerte-voix" hidden></p>
+    </div>
+  </section>
+
+  <!-- 4. Dictée en cours -->
+  <section class="ecran" id="ecran-dictee" hidden>
+    <div class="etape" id="etape">Écoute toute la dictée</div>
+    <div class="barre"><span id="barre"></span></div>
+    <p class="consigne" id="consigne">Écoute bien, n'écris pas encore.</p>
+    <button class="play" type="button" id="btn-play" aria-label="Pause"><span id="play-ico">⏸</span><small id="play-txt">Pause</small></button>
+    <div class="actions">
+      <button class="act" type="button" id="btn-morceau"><span>🔁</span>Réécouter<br>le morceau</button>
+      <button class="act" type="button" id="btn-phrase"><span>⏮</span>Reprendre<br>la phrase</button>
+    </div>
+    <div class="actions petites">
+      <button class="lien" type="button" id="btn-passer">Passer l'écoute ⏭</button>
+      <button class="lien" type="button" id="btn-fin">J'ai fini, je corrige ✓</button>
+    </div>
+  </section>
+
+  <!-- 5. Correction -->
+  <section class="ecran" id="ecran-correction" hidden>
+    <h1>Je me corrige</h1>
+    <p class="lead">Compare avec ta feuille, mot par mot. <b>Touche les mots où tu t'es trompé.</b></p>
+    <div class="texte" id="texte-correction"></div>
+    <p class="score" id="score"></p>
+    <div class="fin-actions">
+      <button class="gros principal" type="button" id="btn-refaire">🔁 Refaire cette dictée</button>
+      <button class="gros secondaire" type="button" id="btn-autre">Une autre dictée</button>
+    </div>
+    <div class="card premium" id="bloc-premium" hidden>
+      <h2>📷 Correction par photo</h2>
+      <p>Prends ta copie en photo : le site repère tes fautes, t'explique la règle et te prépare une nouvelle dictée sur tes erreurs.</p>
+      <div id="premium-actions"></div>
+    </div>
+  </section>
+
+  <!-- 6. Photo (leçon ou copie) -->
+  <section class="ecran" id="ecran-photo" hidden>
+    <button class="retour" type="button" data-nav="accueil">← Accueil</button>
+    <h1 id="photo-titre">Ma leçon en photo</h1>
+    <p class="lead" id="photo-aide">Pose la leçon à plat, bien éclairée, et prends-la en entier.</p>
+    <div id="photo-niveau-bloc"><p class="petit-titre">Ta classe</p><div class="niveaux mini" id="photo-niveaux"></div></div>
+    <label class="gros principal fichier"><input type="file" accept="image/*" capture="environment" id="photo-input">📷 Prendre la photo</label>
+    <img id="photo-apercu" alt="" hidden>
+    <p class="attente" id="photo-attente" hidden><span class="spin"></span> Le site prépare ta dictée…</p>
+    <p class="alerte" id="photo-erreur" hidden></p>
+    <div id="photo-resultat"></div>
+  </section>
+
+  <footer class="pied">
+    <a href="legal.html">Mentions légales et confidentialité</a> · <a class="js-mail" href="#">Contact</a>
+    <br>Un site <a href="https://wagramconseil.fr">Wagram Conseil</a>
+  </footer>
+</div>
+<script src="stats.js"></script>
+<script src="reglages.js"></script>
+<script src="js/dictees.js"></script>
+<script src="js/lecteur.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+/* Écrans, lecture à voix haute et correction. Le découpage du texte est dans lecteur.js, les appels IA dans ia.js. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var track = window.track || function () {};
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('dictee.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('dictee.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var niveauParId = {}; NIVEAUX.forEach(function (n) { niveauParId[n.id] = n; });
+
+  /* ---------- Navigation ---------- */
+  var ECRANS = ['accueil', 'niveau', 'pret', 'dictee', 'correction', 'photo'];
+  function afficher(nom, pousser) {
+    if (nom !== 'dictee') arreter();
+    ECRANS.forEach(function (e) { $('ecran-' + e).hidden = e !== nom; });
+    window.scrollTo(0, 0);
+    if (pousser !== false) try { history.pushState({ ecran: nom }, '', nom === 'accueil' ? '#/' : '#/' + nom); } catch (e) {}
+    document.body.dataset.ecran = nom;
+  }
+  window.addEventListener('popstate', function (ev) {
+    var nom = ev.state && ev.state.ecran;
+    if (nom === 'dictee') nom = 'pret'; // revenir en arrière pendant une dictée = la mettre en pause sur l'écran « prêt »
+    if (!nom || ECRANS.indexOf(nom) < 0 || (nom !== 'accueil' && !etat.dictee && nom !== 'niveau')) nom = 'accueil';
+    if (nom === 'niveau' && !etat.niveau) nom = 'accueil';
+    afficher(nom, false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); afficher(b.getAttribute('data-nav')); });
+  });
+  $('btn-parents').addEventListener('click', function () { afficher('accueil'); $('parents').scrollIntoView({ behavior: 'smooth' }); });
+
+  var etat = { niveau: null, dictee: null, plan: null, idx: 0, joue: false, attente: false, dernierMorceau: -1, timer: null, jeton: 0, dernierRetour: 0, fautes: {} };
+
+  /* ---------- Accueil ---------- */
+  function boutonNiveau(n, cls) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'niv ' + (cls || ''); b.style.setProperty('--c', n.couleur);
+    b.innerHTML = n.nom + (cls ? '' : '<small>' + n.age + '</small>');
+    b.dataset.niv = n.id;
+    return b;
+  }
+  NIVEAUX.forEach(function (n) {
+    var b = boutonNiveau(n);
+    b.addEventListener('click', function () { ouvrirNiveau(n.id); });
+    $('niveaux').appendChild(b);
+  });
+
+  function mesDictees() { return store.get('mes', []); }
+  function rafraichirMes() {
+    var mes = mesDictees(), box = $('liste-mes');
+    $('mes-dictees').hidden = !mes.length;
+    box.innerHTML = '';
+    mes.slice().reverse().forEach(function (d) {
+      box.appendChild(itemDictee(d, niveauParId[d.niveau] || NIVEAUX[2], d.origine === 'erreurs' ? 'Sur mes erreurs' : 'Sur ma leçon'));
+    });
+  }
+
+  function itemDictee(d, n, sous) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'item';
+    var nb = Lecteur.nettoyer(d.x).split(' ').length;
+    b.innerHTML = '<span class="pastille" style="--c:' + n.couleur + '">' + n.nom + '</span><span>' + echap(d.t) + '<small>' + (sous ? echap(sous) + ' · ' : '') + nb + ' mots</small></span>';
+    b.addEventListener('click', function () { preparer(d, n); });
+    return b;
+  }
+
+  function ouvrirNiveau(id) {
+    var n = niveauParId[id]; etat.niveau = n;
+    $('niveau-titre').textContent = 'Dictées de ' + n.nom;
+    $('niveau-intro').textContent = n.intro;
+    var box = $('liste-dictees'); box.innerHTML = '';
+    var faites = store.get('faites', {});
+    DICTEES[id].forEach(function (d, i) {
+      d.id = id + '-' + (i + 1);
+      box.appendChild(itemDictee(d, n, faites[d.id] != null ? (faites[d.id] === 0 ? '⭐ Faite sans faute' : '✓ Déjà faite') : ''));
+    });
+    track('niveau-' + id);
+    afficher('niveau');
+  }
+  $('btn-hasard').addEventListener('click', function () {
+    var l = DICTEES[etat.niveau.id], faites = store.get('faites', {});
+    var pas = l.filter(function (d) { return faites[d.id] == null; });
+    var choix = (pas.length ? pas : l)[Math.floor(Math.random() * (pas.length || l.length))];
+    track('hasard'); preparer(choix, etat.niveau);
+  });
+
+  /* ---------- Préparation ---------- */
+  function preparer(d, n) {
+    etat.dictee = d; etat.niveau = n;
+    $('retour-pret').onclick = function () { if (DICTEES[n.id].indexOf(d) >= 0) ouvrirNiveau(n.id); else afficher('accueil'); };
+    verifierVoix();
+    afficher('pret');
+  }
+  ['opt-ponct', 'opt-attente'].forEach(function (id) {
+    var v = store.get(id, null); if (v != null) $(id).checked = v;
+    $(id).addEventListener('change', function () { store.set(id, $(id).checked); });
+  });
+  (function () {
+    var t = store.get('tempo', '1');
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=tempo]'), function (r) {
+      r.checked = r.value === t; r.addEventListener('change', function () { store.set('tempo', r.value); });
+    });
+  })();
+  function tempo() { var r = document.querySelector('input[name=tempo]:checked'); return r ? parseFloat(r.value) : 1; }
+
+  $('btn-go').addEventListener('click', function () {
+    var n = etat.niveau, opts = { max: n.mots, ponct: $('opt-ponct').checked };
+    etat.plan = Lecteur.plan(etat.dictee.x, opts);
+    var st = etat.plan.steps;
+    // petites annonces dites aux changements d'étape
+    for (var i = 0; i < st.length; i++) {
+      if (st[i].type === 'morceau' && (i === 0 || st[i - 1].type !== 'morceau')) st[i].annonce = 'À toi d\'écrire.';
+      if (st[i].type === 'relecture' && st[i - 1] && st[i - 1].type !== 'relecture') st[i].annonce = 'Je relis toute la dictée. Vérifie ta feuille.';
+    }
+    etat.idx = 0; etat.dernierMorceau = -1; etat.fautes = {};
+    afficher('dictee');
+    track('debut-' + n.id + (etat.dictee.origine ? '-' + etat.dictee.origine : ''));
+    deverrouillerVoix();
+    lancer(0);
+  });
+  $('btn-test-voix').addEventListener('click', function () { deverrouillerVoix(); parler('Bonjour ! Je vais te lire ta dictée.', 0.9, function () {}); });
+
+  /* ---------- Voix ---------- */
+  var synth = window.speechSynthesis, voix = null;
+  function choisirVoix() {
+    if (!synth) return;
+    var vs = synth.getVoices().filter(function (v) { return /^fr(-|_|$)/i.test(v.lang); });
+    var pref = ['fr-FR', 'fr_FR'];
+    vs.sort(function (a, b) {
+      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|thomas|audrey|marie|denise|hortense|natural|premium|enhanced/i.test(v.name) ? 2 : 0); };
+      return s(b) - s(a);
+    });
+    voix = vs[0] || null;
+  }
+  if (synth) { choisirVoix(); if (synth.addEventListener) synth.addEventListener('voiceschanged', choisirVoix); else synth.onvoiceschanged = choisirVoix; }
+  function verifierVoix() {
+    var a = $('alerte-voix');
+    if (!synth || !window.SpeechSynthesisUtterance) { a.hidden = false; a.textContent = 'Ce navigateur ne sait pas lire à voix haute. Essaie avec Chrome, Safari ou Edge.'; return; }
+    choisirVoix();
+    a.hidden = !(synth.getVoices().length && !voix);
+    a.textContent = 'Aucune voix française trouvée sur cet appareil : la lecture risque d\'avoir un accent. Ajoute la voix « Français » dans les réglages de langue.';
+  }
+  function deverrouillerVoix() { // iOS : la première lecture doit partir d'un geste
+    if (!synth) return;
+    try { synth.cancel(); var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'fr-FR'; synth.speak(u); } catch (e) {}
+  }
+
+  function parler(texte, vitesse, fin) {
+    if (!synth) { setTimeout(fin, 1500); return; }
+    var mon = ++etat.jeton, fini = false;
+    var u = new SpeechSynthesisUtterance(texte);
+    u.lang = 'fr-FR'; if (voix) u.voice = voix; u.rate = vitesse;
+    var terminer = function () { if (fini || mon !== etat.jeton) return; fini = true; clearTimeout(garde); fin(); };
+    u.onend = terminer;
+    u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; terminer(); };
+    // garde-fou : certains navigateurs n'envoient jamais « fin de lecture »
+    var duree = (texte.length * 95 / vitesse) + 4000;
+    var garde = setTimeout(function verif() { if (mon !== etat.jeton || fini) return; if (synth.speaking) { garde = setTimeout(verif, 1500); return; } terminer(); }, duree);
+    synth.speak(u);
+    if (synth.paused) synth.resume();
+  }
+  function arreter() {
+    etat.jeton++; clearTimeout(etat.timer); etat.timer = null; etat.joue = false;
+    if (synth) try { synth.cancel(); } catch (e) {}
+  }
+
+  /* ---------- Lecture de la dictée ---------- */
+  function vitesse(step) { var v = etat.niveau.vitesse; return step.type === 'morceau' ? v : Math.min(1, v + 0.08); }
+  function tempsEcriture(step) { return (1500 + step.mots * etat.niveau.secMot * 1000) * tempo(); }
+
+  function lancer(i) {
+    var st = etat.plan.steps;
+    if (i >= st.length) return terminerDictee();
+    arreter();
+    etat.idx = i; etat.joue = true; etat.attente = false;
+    var step = st[i];
+    if (step.type === 'morceau') etat.dernierMorceau = i;
+    majInterface('lecture');
+    var texte = (step.annonce ? step.annonce + ' … ' : '') + step.dire;
+    step.annonce = null; // l'annonce n'est dite qu'une fois
+    parler(texte, vitesse(step), function () { apres(i); });
+  }
+
+  function apres(i) {
+    var st = etat.plan.steps, step = st[i], suivant = st[i + 1];
+    if (!suivant) return terminerDictee();
+    etat.idx = i + 1;
+    if (step.type === 'morceau') {
+      if ($('opt-attente').checked) { etat.joue = false; etat.attente = true; majInterface('attente'); return; }
+      majInterface('ecrire');
+      etat.timer = setTimeout(function () { lancer(i + 1); }, tempsEcriture(step));
+    } else {
+      majInterface('lecture');
+      etat.timer = setTimeout(function () { lancer(i + 1); }, step.type === 'ecoute' && suivant.type === 'morceau' ? 1500 : 700);
+    }
+  }
+
+  function majInterface(mode) {
+    var st = etat.plan.steps, cur = st[Math.min(etat.idx, st.length - 1)];
+    var morceaux = st.filter(function (s) { return s.type === 'morceau'; });
+    var faits = st.slice(0, etat.idx + (mode === 'lecture' ? 0 : 0)).filter(function (s) { return s.type === 'morceau'; }).length;
+    var nbPh = etat.plan.phrases.length;
+    var e = $('etape'), c = $('consigne'), btn = $('btn-play');
+    if (cur.type === 'ecoute') { e.textContent = 'Écoute toute la dictée'; c.textContent = 'Écoute bien, n\'écris pas encore.'; }
+    else if (cur.type === 'morceau') { e.textContent = 'Phrase ' + (cur.phrase + 1) + ' sur ' + nbPh; c.textContent = mode === 'ecrire' ? 'Écris ce que tu as entendu ✏️' : mode === 'attente' ? 'Quand tu as fini d\'écrire, appuie sur ▶' : 'Écoute…'; }
+    else { e.textContent = 'Relecture'; c.textContent = 'Vérifie ta feuille pendant que j\'écoute avec toi.'; }
+    if (mode === 'attente' && st[etat.idx] && st[etat.idx].type !== 'morceau' && st[etat.idx - 1] && st[etat.idx - 1].type === 'morceau') { e.textContent = 'Phrase ' + nbPh + ' sur ' + nbPh; }
+    $('barre').style.width = Math.round(100 * faits / Math.max(1, morceaux.length)) + '%';
+    var pause = !etat.joue;
+    btn.classList.toggle('pause', pause && !etat.attente);
+    btn.classList.toggle('ecoute', !pause);
+    $('play-ico').textContent = pause ? '▶' : '⏸';
+    $('play-txt').textContent = etat.attente ? 'Suite' : pause ? 'Reprendre' : 'Pause';
+    btn.setAttribute('aria-label', $('play-txt').textContent);
+    if (pause && !etat.attente) c.textContent = 'C\'est en pause. Appuie sur ▶ pour continuer.';
+    $('btn-morceau').disabled = etat.dernierMorceau < 0 && cur.type !== 'ecoute';
+    $('btn-passer').hidden = cur.type !== 'ecoute';
+  }
+
+  $('btn-play').addEventListener('click', function () {
+    if (etat.joue) { arreter(); majInterface('pause'); track('pause'); return; }
+    deverrouillerVoix();
+    lancer(etat.idx);
+  });
+  // réécouter le morceau : celui en cours de lecture, sinon le dernier lu
+  $('btn-morceau').addEventListener('click', function () {
+    var st = etat.plan.steps, cur = st[etat.idx];
+    var cible = (etat.joue && cur && cur.type !== 'morceau' && etat.timer == null) ? etat.idx : etat.dernierMorceau;
+    if (cur && cur.type === 'ecoute') cible = etat.idx;
+    if (cible < 0) return;
+    track('re-morceau'); lancer(cible);
+  });
+  // reprendre la phrase : début de la phrase en cours ; un 2e appui rapide remonte à la phrase d'avant
+  $('btn-phrase').addEventListener('click', function () {
+    var st = etat.plan.steps, ref = st[etat.dernierMorceau >= 0 && st[etat.idx].type === 'morceau' || (st[etat.idx - 1] && st[etat.idx - 1].type === 'morceau' && st[etat.idx].type !== 'morceau') ? etat.dernierMorceau : etat.idx];
+    var type = ref.type, ph = ref.phrase, maintenant = Date.now();
+    var debut = function (p) { for (var k = 0; k < st.length; k++) if (st[k].type === type && st[k].phrase === p) return k; return -1; };
+    var cible = debut(ph);
+    if (maintenant - etat.dernierRetour < 3500 && etat.idx <= cible + 1 && ph > 0) cible = debut(ph - 1);
+    etat.dernierRetour = maintenant;
+    track('re-phrase'); lancer(cible);
+  });
+  $('btn-passer').addEventListener('click', function () {
+    var st = etat.plan.steps; for (var k = 0; k < st.length; k++) if (st[k].type === 'morceau') { track('passer-ecoute'); return lancer(k); }
+  });
+  $('btn-fin').addEventListener('click', function () { track('fin-anticipee'); terminerDictee(); });
+
+  /* ---------- Correction ---------- */
+  function terminerDictee() {
+    arreter();
+    afficherCorrection();
+    afficher('correction');
+    track('fin-' + etat.niveau.id);
+  }
+  function afficherCorrection() {
+    var box = $('texte-correction'); box.innerHTML = '';
+    etat.plan.phrases.forEach(function (p, i) {
+      var span = document.createElement('span');
+      var ec = document.createElement('button');
+      ec.type = 'button'; ec.className = 'ecoute-phrase'; ec.textContent = '🔊'; ec.setAttribute('aria-label', 'Écouter la phrase ' + (i + 1));
+      ec.addEventListener('click', function () { deverrouillerVoix(); parler(Lecteur.aDire(p, $('opt-ponct').checked), etat.niveau.vitesse, function () {}); });
+      span.appendChild(ec);
+      p.split(' ').forEach(function (w, k) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mot'; b.textContent = w;
+        var cle = i + ':' + k;
+        b.addEventListener('click', function () {
+          if (etat.fautes[cle]) delete etat.fautes[cle]; else etat.fautes[cle] = w.replace(/[,.;:!?…«»"]/g, '');
+          b.classList.toggle('faute', !!etat.fautes[cle]); majScore();
+        });
+        span.appendChild(b); span.appendChild(document.createTextNode(' '));
+      });
+      box.appendChild(span);
+    });
+    majScore();
+    majPremium();
+  }
+  function majScore() {
+    var n = Object.keys(etat.fautes).length;
+    $('score').textContent = n === 0 ? 'Aucune faute touchée. Bravo si ta feuille est juste ! ⭐' : n + (n > 1 ? ' mots à revoir' : ' mot à revoir') + '. Recopie-les correctement sous ta dictée.';
+    if (etat.dictee.id) { var f = store.get('faites', {}); f[etat.dictee.id] = n; store.set('faites', f); }
+  }
+  $('btn-refaire').addEventListener('click', function () { track('refaire'); afficher('pret'); });
+  $('btn-autre').addEventListener('click', function () { if (DICTEES[etat.niveau.id].indexOf(etat.dictee) >= 0) ouvrirNiveau(etat.niveau.id); else afficher('accueil'); });
+
+  /* ---------- Fonctions photo (IA) ---------- */
+  var iaActive = typeof IA_URL === 'string' && IA_URL && window.IA;
+  $('bloc-lecon').hidden = !iaActive;
+  var modePhoto = 'lecon', niveauPhoto = null;
+  function code() { return store.get('code', ''); }
+
+  NIVEAUX.forEach(function (n) {
+    var b = boutonNiveau(n, 'mini-b');
+    b.addEventListener('click', function () { niveauPhoto = n; Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === n.id); }); });
+    $('photo-niveaux').appendChild(b);
+  });
+
+  function ouvrirPhoto(mode) {
+    modePhoto = mode;
+    $('photo-titre').textContent = mode === 'lecon' ? 'Ma leçon en photo' : 'Ma copie en photo';
+    $('photo-aide').textContent = mode === 'lecon' ? 'Pose la leçon à plat, bien éclairée, et prends-la en entier. Pas de visage sur la photo.' : 'Pose ta feuille à plat, bien éclairée. Cache ton nom si tu l\'as écrit.';
+    $('photo-niveau-bloc').hidden = mode !== 'lecon';
+    if (mode === 'lecon' && !niveauPhoto) niveauPhoto = etat.niveau || NIVEAUX[2];
+    if (niveauPhoto) Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === niveauPhoto.id); });
+    $('photo-apercu').hidden = true; $('photo-erreur').hidden = true; $('photo-resultat').innerHTML = ''; $('photo-input').value = '';
+    afficher('photo');
+  }
+  $('btn-lecon').addEventListener('click', function () {
+    var utilisees = store.get('lecons', 0);
+    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées sur ta leçon offertes.'); }
+    track('lecon-ouvre'); ouvrirPhoto('lecon');
+  });
+
+  $('photo-input').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    $('photo-erreur').hidden = true; $('photo-resultat').innerHTML = '';
+    IA.reduire(f).then(function (img) {
+      $('photo-apercu').src = img; $('photo-apercu').hidden = false;
+      $('photo-attente').hidden = false;
+      var req = modePhoto === 'lecon'
+        ? IA.appeler('lecon', { image: img, niveau: niveauPhoto.nom, code: code() })
+        : IA.appeler('corriger', { image: img, texte: etat.dictee.x, niveau: etat.niveau.nom, code: code() });
+      return req.then(function (r) { $('photo-attente').hidden = true; modePhoto === 'lecon' ? resultatLecon(r) : resultatCopie(r); });
+    }).catch(function (e) {
+      $('photo-attente').hidden = true;
+      $('photo-erreur').hidden = false; $('photo-erreur').textContent = IA.message(e);
+      track('ia-erreur-' + (e && e.code || 'x'));
+    });
+  });
+
+  function nouvelleDictee(r, n, origine) {
+    var d = { id: 'perso-' + Date.now(), t: r.titre || 'Ma dictée', x: r.texte, niveau: n.id, origine: origine, regles: r.regles || [] };
+    var mes = mesDictees(); mes.push(d); store.set('mes', mes.slice(-30)); rafraichirMes();
+    return d;
+  }
+  function resultatLecon(r) {
+    if (!code()) store.set('lecons', store.get('lecons', 0) + 1);
+    var d = nouvelleDictee(r, niveauPhoto, 'lecon');
+    track('lecon-ok');
+    var box = $('photo-resultat');
+    box.innerHTML = '<div class="card"><h2>Ta dictée est prête ✓</h2><p>« ' + echap(d.t) + ' »' + (d.regles.length ? '<br><small class="muted">Elle travaille : ' + echap(d.regles.join(', ')) + '</small>' : '') + '</p>' +
+      '<button class="gros principal" type="button" id="go-lecon">▶ Faire cette dictée</button>' +
+      '<details><summary class="muted">Voir le texte (pour les parents)</summary><p>' + echap(d.x) + '</p></details></div>';
+    $('go-lecon').addEventListener('click', function () { preparer(d, niveauPhoto); });
+  }
+
+  function majPremium() {
+    var bloc = $('bloc-premium'); bloc.hidden = !iaActive; if (!iaActive) return;
+    var box = $('premium-actions'); box.innerHTML = '';
+    if (!code()) return demanderCode(box);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'gros principal'; b.textContent = '📷 Photographier ma copie';
+    b.addEventListener('click', function () { track('copie-ouvre'); ouvrirPhoto('copie'); });
+    box.appendChild(b);
+    var mots = Object.keys(etat.fautes).map(function (k) { return etat.fautes[k]; });
+    if (mots.length) {
+      var a = document.createElement('button'); a.type = 'button'; a.className = 'gros secondaire'; a.textContent = '✏️ Nouvelle dictée sur les mots que j\'ai touchés';
+      a.addEventListener('click', function () { adapter(mots.map(function (m) { return { attendu: m }; }), a); });
+      box.appendChild(a);
+    }
+  }
+
+  function resultatCopie(r) {
+    track('copie-ok');
+    var fautes = r.fautes || [], box = $('photo-resultat');
+    var html = '<div class="card"><h2>' + (fautes.length ? fautes.length + (fautes.length > 1 ? ' fautes trouvées' : ' faute trouvée') : 'Aucune faute trouvée ⭐') + '</h2>';
+    fautes.forEach(function (f) { html += '<div class="faute-ligne"><s>' + echap(f.ecrit || '…') + '</s> → <b>' + echap(f.attendu) + '</b>' + (f.regle ? '<br><small>' + echap(f.regle) + '</small>' : '') + '</div>'; });
+    html += '<p class="muted">Le site peut se tromper en lisant ton écriture : vérifie avec le texte.</p>';
+    if (fautes.length) html += '<button class="gros principal" type="button" id="go-adapter">✏️ Nouvelle dictée sur mes erreurs</button>';
+    html += '</div>';
+    box.innerHTML = html;
+    if (fautes.length) $('go-adapter').addEventListener('click', function () { adapter(fautes, this); });
+  }
+
+  function adapter(fautes, bouton) {
+    bouton.disabled = true; var t = bouton.textContent; bouton.textContent = 'Je prépare ta dictée…';
+    IA.appeler('adapter', { fautes: fautes, texte: etat.dictee.x, niveau: etat.niveau.nom, code: code() }).then(function (r) {
+      var d = nouvelleDictee(r, etat.niveau, 'erreurs'); track('adapter-ok'); preparer(d, etat.niveau);
+    }).catch(function (e) { bouton.disabled = false; bouton.textContent = t; alerteDans(bouton.parentNode, IA.message(e)); });
+  }
+
+  function demanderCode(box, raison) {
+    var div = document.createElement('div');
+    div.innerHTML = (raison ? '<p><b>' + echap(raison) + '</b></p>' : '') +
+      '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +
+      (PAYMENT_URL ? '<a class="gros principal achat" href="' + PAYMENT_URL + '" id="lien-achat">Obtenir un code' + (PRICE_LABEL ? ' (' + PRICE_LABEL + ')' : '') + '</a>' : '<p class="muted">Bientôt disponible.</p>') +
+      '<div class="ligne-code"><input id="saisie-code" placeholder="J\'ai un code" autocomplete="off" autocapitalize="characters"><button class="secondaire" type="button" id="ok-code">OK</button></div>';
+    box.appendChild(div);
+    var l = $('lien-achat'); if (l) l.addEventListener('click', function () { track('clic-achat'); });
+    $('ok-code').addEventListener('click', function () {
+      var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!/^DI-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-).');
+      IA.appeler('code', { code: c }).then(function () { store.set('code', c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
+        .catch(function (e) { alerteDans(div, IA.message(e)); });
+    });
+  }
+  function alerteDans(box, msg) { var p = document.createElement('p'); p.className = 'alerte'; p.textContent = msg; box.appendChild(p); setTimeout(function () { p.remove(); }, 8000); }
+
+  function echap(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]; }); }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.js-mail'), function (a) { a.href = 'mailto:' + CONTACT_EMAIL; });
+  rafraichirMes();
+  try { history.replaceState({ ecran: 'accueil' }, '', location.pathname); } catch (e) {}
+  window.__dictee = etat; // pour les tests
+})();

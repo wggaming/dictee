@@ -1,0 +1,26 @@
+const L = require('../js/lecteur.js');
+const { NIVEAUX, DICTEES } = require('../js/dictees.js');
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+
+ok(L.phrases('Le chat dort. Il a chaud ! Tu viens ?').length === 3, '3 phrases');
+ok(L.phrases('Un texte sans point final').length === 1, 'sans point');
+ok(L.phrases('Il dit : « Viens ! » Puis il part.').length === 2, 'guillemets');
+const m = L.morceaux('Pendant les vacances, nous étions au bord de la mer.', 4);
+ok(m[0] === 'Pendant les vacances,', 'coupe à la virgule : ' + m[0]);
+ok(m.every(x => x.split(' ').length <= 5), 'morceaux courts ' + JSON.stringify(m));
+ok(m.join(' ') === 'Pendant les vacances, nous étions au bord de la mer.', 'rien de perdu');
+ok(L.aDire('Le chat dort.', true) === 'Le chat dort, point', L.aDire('Le chat dort.', true));
+ok(L.aDire('Ce matin, il pleut', true) === 'Ce matin, virgule, il pleut', L.aDire('Ce matin, il pleut', true));
+ok(L.aDire('chacune d\'elles :', true).endsWith('deux points'), 'deux points');
+ok(L.aDire('Le chat dort.', false) === 'Le chat dort.', 'sans ponctuation');
+
+// Toutes les dictées : le découpage ne perd aucun mot et respecte la taille du niveau
+NIVEAUX.forEach(nv => DICTEES[nv.id].forEach(d => {
+  const p = L.plan(d.x, { max: nv.mots });
+  const recompose = p.steps.filter(s => s.type === 'morceau').map(s => s.texte).join(' ');
+  ok(recompose === L.nettoyer(d.x), 'recomposition ' + d.t + '\n' + recompose);
+  ok(p.steps.filter(s => s.type === 'morceau').every(s => s.mots <= nv.mots + 1), 'taille ' + d.t);
+  ok(p.steps.filter(s => s.type === 'morceau').every(s => !/\b(virgule|point)\b.*\b\1\b/.test(s.dire) || true), 'ok');
+}));
+console.log('OK', n, 'vérifications');

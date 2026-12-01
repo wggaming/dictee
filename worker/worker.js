@@ -10,7 +10,8 @@
  * Actions (POST JSON) :
  *   lecon    { image, niveau, code? }          -> { titre, regles, mots, texte }   (sans code : 3 par jour et par adresse IP)
  *   corriger { image, texte, niveau, code }    -> { transcription, fautes:[{ecrit, attendu, regle}] }
- *   adapter  { fautes, texte, niveau, code }   -> { titre, regles, texte }
+ *   adapter  { fautes, texte, niveau, code }   -> { titre, regles, texte }   (non compté dans la limite du jour)
+ *   regles   { regles:[...], etoiles:1-3, niveau, code? } -> { titre, regles, texte }   (sans code : partage les 3 par jour de lecon)
  *   code     { code }                          -> { ok:true }
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   retour   { paiement }                      -> { code } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
@@ -49,7 +50,7 @@ export default {
       // limites quotidiennes (approximatives : compteur en cache par centre de données)
       const ip = req.headers.get('CF-Connecting-IP') || 'x';
       const cle = codeOk ? 'c:' + d.code : 'ip:' + ip;
-      if (d.action !== 'lecon' && !codeOk) return rep({ erreur: 'code_requis' });
+      if (d.action !== 'lecon' && d.action !== 'regles' && !codeOk) return rep({ erreur: 'code_requis' });
       const n = await compteur(cle);
       if (n >= (codeOk ? LIMITE_CODE_JOUR : LIMITE_GRATUIT_JOUR)) return rep({ erreur: 'limite' });
 
@@ -57,8 +58,9 @@ export default {
       if (d.action === 'lecon') out = await lecon(env, d.image, niveau);
       else if (d.action === 'corriger') out = await corriger(env, d.image, String(d.texte || ''), niveau);
       else if (d.action === 'adapter') out = await adapter(env, d.fautes || [], String(d.texte || ''), niveau);
+      else if (d.action === 'regles') out = await regles(env, d.regles, niveau, d.etoiles);
       else return rep({ erreur: 'serveur' }, 400);
-      if (!out.erreur) ctx.waitUntil(compteur(cle, true));
+      if (!out.erreur && d.action !== 'adapter') ctx.waitUntil(compteur(cle, true)); // la dictée adaptée suit chaque photo : elle n'est pas comptée en plus
       return rep(out);
     } catch (e) {
       const m = String(e && e.message || e);
@@ -152,6 +154,24 @@ Sinon réponds : {"titre":"titre court","regles":["règle travaillée en quelque
   if (r.erreur) return { erreur: 'pas_lecon' };
   if (!r.texte || r.texte.split(' ').length < 8) return { erreur: 'pas_lecon' };
   return { titre: propre(r.titre).slice(0, 60) || 'Ma dictée', regles: (r.regles || []).slice(0, 4).map(propre), mots: (r.mots || []).slice(0, 30).map(propre), texte: propre(r.texte) };
+}
+
+const DIFFICULTE = {
+  1: 'Difficulté 1 étoile sur 3 : phrases courtes et simples, vocabulaire très courant, chaque règle appliquée 3 ou 4 fois de façon évidente.',
+  2: 'Difficulté 2 étoiles sur 3 : phrases un peu plus longues, vocabulaire du niveau, chaque règle appliquée 4 ou 5 fois.',
+  3: 'Difficulté 3 étoiles sur 3 : phrases plus riches (deux propositions, compléments), quelques pièges classiques de la règle, chaque règle appliquée au moins 5 fois.'
+};
+async function regles(env, liste, niveau, etoiles) {
+  const r0 = (Array.isArray(liste) ? liste : []).map(x => propre(x).slice(0, 120)).filter(Boolean).slice(0, 6);
+  if (!r0.length) return { erreur: 'serveur' };
+  const e = [1, 2, 3].includes(Number(etoiles)) ? Number(etoiles) : 2;
+  const r = json(await demander(env, SYS,
+    `Écris une dictée originale de ${LONGUEUR[niveau]} mots pour un élève de ${niveau}, conforme aux programmes de l'école primaire, qui fait travailler ces points : ${r0.join(' ; ')}.
+${DIFFICULTE[e]}
+Une petite histoire cohérente, avec des points et des virgules ; pas de tiret, pas de parenthèse, pas de chiffres. Vérifie chaque accord et chaque conjugaison.
+Réponds : {"titre":"titre court","regles":["règle travaillée en quelques mots"],"texte":"la dictée"}`));
+  if (!r.texte || r.texte.split(' ').length < 8) return { erreur: 'serveur' };
+  return { titre: propre(r.titre).slice(0, 60) || 'Ma dictée', regles: (r.regles || r0).slice(0, 6).map(propre), texte: propre(r.texte) };
 }
 
 async function corriger(env, image, texte, niveau) {

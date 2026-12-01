@@ -83,15 +83,28 @@ await p.evaluate(() => localStorage.removeItem('dictee.code'));
 // fonctions payantes : saisie du code, photo de la copie, dictée adaptée
 await p.click('.niv[data-niv="ce1"]'); await p.locator('#liste-dictees .item').first().click(); await p.click('#btn-go'); await p.click('#btn-fin');
 await p.fill('#saisie-code', 'DI-AABSC-G83E3'); await p.locator('#bloc-premium').screenshot({ path: OUT + '/premium.png' }); await p.click('#ok-code');
-await p.waitForSelector('text=Photographier ma copie');
-await p.click('text=Photographier ma copie');
+await p.waitForSelector('#premium-actions >> text=Photographier ma copie');
+await p.click('#premium-actions >> text=Photographier ma copie');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 await p.setInputFiles('#photo-input', { name: 'copie.png', mimeType: 'image/png', buffer: png });
-await p.waitForSelector('#go-adapter');
+// la dictée adaptée se prépare toute seule pendant que l'enfant lit ses erreurs
+await p.waitForSelector('#go-adaptee');
 await p.screenshot({ path: OUT + '/6-copie.png', fullPage: true });
-await p.click('#go-adapter');
+// … et elle l'attend aussi sous le texte, une fois qu'il s'est corrigé lui-même
+await p.click('#go-texte');
+await p.waitForSelector('#ecran-correction:not([hidden])');
+await p.waitForSelector('text=Faire la dictée sur mes erreurs');
+await p.screenshot({ path: OUT + '/6b-correction-adaptee.png', fullPage: true });
+await p.click('text=Faire la dictée sur mes erreurs');
 await p.waitForSelector('#ecran-pret:not([hidden])');
 assert.match(await p.evaluate(() => window.__dictee.dictee.x), /animaux/);
+// avec un code, la fin de dictée propose d'abord la photo de la copie, avant le texte
+await p.click('#btn-go'); await p.click('#btn-fin');
+await p.waitForSelector('#ecran-fin:not([hidden])');
+assert(!(await p.isVisible('#ecran-correction')), 'texte caché avant la photo');
+await p.screenshot({ path: OUT + '/6c-fin-photo.png', fullPage: true });
+await p.click('#btn-fin-seul');
+await p.waitForSelector('#ecran-correction:not([hidden])');
 // dictée depuis une leçon
 await p.click('.brand');
 assert(await p.isVisible('#bloc-lecon'));

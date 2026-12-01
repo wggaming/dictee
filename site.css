@@ -109,3 +109,9 @@ a.achat{text-decoration:none}
 .petit{font-size:14px;margin-top:4px}
 .carte-lien{color:var(--ink);text-decoration:none;border-style:solid;border-color:var(--line)}
 .fiche{margin-top:10px;padding:12px 16px}.fiche summary{cursor:pointer;font-size:18px}.fiche summary small{color:var(--muted);font-weight:500;font-size:14px;margin-left:6px}.fiche p{margin:10px 0 0}
+.deroule-titre{font-size:18px;margin:18px 0 8px}
+.deroule{display:grid;gap:12px}
+.cas{background:var(--soft);border-radius:16px;padding:12px 14px}
+.cas-titre{font-weight:800;margin:0 0 6px}
+.cas ol{margin:0;padding-left:22px;font-size:16px}.cas li{margin:4px 0}
+.cas .petit{margin:8px 0 0}

@@ -10,7 +10,7 @@
   var niveauParId = {}; NIVEAUX.forEach(function (n) { niveauParId[n.id] = n; });
 
   /* ---------- Navigation ---------- */
-  var ECRANS = ['accueil', 'niveau', 'pret', 'dictee', 'fin', 'correction', 'photo'];
+  var ECRANS = ['accueil', 'niveau', 'regles', 'pret', 'dictee', 'fin', 'correction', 'photo'];
   function afficher(nom, pousser) {
     if (nom !== 'dictee') arreter();
     ECRANS.forEach(function (e) { $('ecran-' + e).hidden = e !== nom; });
@@ -76,7 +76,8 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'item';
     var nb = Lecteur.nettoyer(d.x).split(' ').length;
-    b.innerHTML = '<span class="pastille" style="--c:' + n.couleur + '">' + n.nom + '</span><span>' + echap(d.t) + '<small>' + (sous ? echap(sous) + ' · ' : '') + nb + ' mots</small></span>';
+    var et = d.etoiles ? ' · ' + '⭐⭐⭐'.slice(0, d.etoiles * 1) : '';
+    b.innerHTML = '<span class="pastille" style="--c:' + n.couleur + '">' + n.nom + '</span><span>' + echap(d.t) + '<small>' + (sous ? echap(sous) + ' · ' : '') + nb + ' mots' + et + '</small></span>';
     b.addEventListener('click', function () { preparer(d, n); });
     return b;
   }
@@ -87,10 +88,15 @@
     $('niveau-intro').textContent = n.intro;
     var box = $('liste-dictees'); box.innerHTML = '';
     var faites = store.get('faites', {});
+    // difficulté en étoiles : les plus courtes de la classe ⭐, les plus longues ⭐⭐⭐
+    var tri = DICTEES[id].map(function (d) { return Lecteur.nettoyer(d.x).split(' ').length; }).slice().sort(function (a, b) { return a - b; });
     DICTEES[id].forEach(function (d, i) {
       d.id = id + '-' + (i + 1);
+      var rang = tri.indexOf(Lecteur.nettoyer(d.x).split(' ').length) / Math.max(1, tri.length - 1);
+      d.etoiles = rang < 0.34 ? 1 : rang < 0.67 ? 2 : 3;
       box.appendChild(itemDictee(d, n, faites[d.id] != null ? (faites[d.id] === 0 ? '⭐ Faite sans faute' : '✓ Déjà faite') : ''));
     });
+    $('btn-regles-niveau').hidden = !iaActive;
     track('niveau-' + id);
     afficher('niveau');
   }
@@ -315,6 +321,75 @@
     $('photo-niveaux').appendChild(b);
   });
 
+  /* ---------- Dictée sur des règles choisies ---------- */
+  var reglesNiveau = null, reglesChoisies = {}, reglesEtoiles = store.get('etoiles', 2);
+  NIVEAUX.forEach(function (n) {
+    var b = boutonNiveau(n, 'mini-b');
+    b.addEventListener('click', function () { reglesNiveau = n; reglesChoisies = {}; dessinerRegles(); });
+    $('regles-niveaux').appendChild(b);
+  });
+  function dessinerRegles() {
+    Array.prototype.forEach.call($('regles-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === reglesNiveau.id); });
+    var box = $('regles-liste'); box.innerHTML = '';
+    THEMES.forEach(function (t) {
+      var l = REGLES.filter(function (r) { return r.theme === t.id && r.classes.indexOf(reglesNiveau.id) >= 0; });
+      if (!l.length) return;
+      var h = document.createElement('p'); h.className = 'petit-titre'; h.textContent = t.nom; box.appendChild(h);
+      var g = document.createElement('div'); g.className = 'puces';
+      l.forEach(function (r) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'puce'; b.textContent = r.nom;
+        b.setAttribute('aria-pressed', reglesChoisies[r.id] ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          if (reglesChoisies[r.id]) delete reglesChoisies[r.id]; else reglesChoisies[r.id] = r;
+          b.setAttribute('aria-pressed', reglesChoisies[r.id] ? 'true' : 'false'); majBoutonRegles();
+        });
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+    });
+    Array.prototype.forEach.call($('regles-etoiles').children, function (b) { b.setAttribute('aria-checked', String(+b.dataset.e === reglesEtoiles)); });
+    $('regles-resultat').innerHTML = '';
+    majBoutonRegles();
+  }
+  function majBoutonRegles() {
+    var n = Object.keys(reglesChoisies).length;
+    $('btn-regles-go').disabled = !n;
+    $('btn-regles-go').textContent = n ? '✨ Créer ma dictée (' + n + (n > 1 ? ' règles)' : ' règle)') : 'Touche au moins une règle';
+  }
+  Array.prototype.forEach.call($('regles-etoiles').children, function (b) {
+    b.addEventListener('click', function () { reglesEtoiles = +b.dataset.e; store.set('etoiles', reglesEtoiles); dessinerRegles(); });
+  });
+  function ouvrirRegles(n) {
+    var utilisees = store.get('regles-faites', 0);
+    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées sur les règles offertes.'); }
+    if (!reglesNiveau || (n && n !== reglesNiveau)) { reglesNiveau = n || etat.niveau || NIVEAUX[2]; reglesChoisies = {}; }
+    dessinerRegles(); track('regles-ouvre'); afficher('regles');
+  }
+  $('btn-regles').addEventListener('click', function () { ouvrirRegles(null); });
+  $('btn-regles-niveau').addEventListener('click', function () { ouvrirRegles(etat.niveau); });
+  $('btn-regles-go').addEventListener('click', function () {
+    var choix = Object.keys(reglesChoisies).map(function (k) { return reglesChoisies[k]; });
+    if (!choix.length) return;
+    var btn = this; btn.disabled = true; $('regles-attente').hidden = false; $('regles-resultat').innerHTML = '';
+    var n = reglesNiveau, e = reglesEtoiles;
+    IA.appeler('regles', { regles: choix.map(function (r) { return r.dire; }), etoiles: e, niveau: n.nom, code: code() }).then(function (r) {
+      $('regles-attente').hidden = true; btn.disabled = false;
+      if (!code()) store.set('regles-faites', store.get('regles-faites', 0) + 1);
+      var d = nouvelleDictee({ titre: r.titre, texte: r.texte, regles: choix.map(function (x) { return x.nom; }) }, n, 'regles');
+      d.etoiles = e; var mes = mesDictees(); if (mes.length) { mes[mes.length - 1].etoiles = e; store.set('mes', mes); }
+      track('regles-ok-' + choix.length + '-' + e);
+      $('regles-resultat').innerHTML = '<div class="card"><h2>Ta dictée est prête ✓</h2><p>« ' + echap(d.t) + ' » ' + '⭐⭐⭐'.slice(0, e) +
+        '<br><small class="muted">Elle travaille : ' + echap(d.regles.join(', ')) + '</small></p>' +
+        '<button class="gros principal" type="button" id="go-regles">▶ Faire cette dictée</button>' +
+        '<details><summary class="muted">Voir le texte (pour les parents)</summary><p>' + echap(d.x) + '</p></details></div>';
+      $('go-regles').addEventListener('click', function () { preparer(d, n); });
+      $('regles-resultat').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (err) {
+      $('regles-attente').hidden = true; btn.disabled = false;
+      alerteDans($('regles-resultat'), IA.message(err));
+    });
+  });
+
   function ouvrirPhoto(mode) {
     modePhoto = mode;
     $('photo-titre').textContent = mode === 'lecon' ? 'Ma leçon en photo' : 'Ma copie en photo';
@@ -392,16 +467,32 @@
   function resultatCopie(r) {
     track('copie-ok');
     var fautes = r.fautes || [], box = $('photo-resultat');
-    var html = '<div class="card"><h2>' + (fautes.length ? fautes.length + (fautes.length > 1 ? ' fautes trouvées' : ' faute trouvée') : 'Aucune faute trouvée ⭐') + '</h2>';
+    var n = noteCopie(fautes.length, etat.niveau.id);
+    track('note-' + n.note + '-sur-' + n.sur);
+    var html = '<div class="note-carte"><div class="note-chiffre"><b>' + n.note + '</b><span>/' + n.sur + '</span></div>' +
+      '<div class="note-etoiles" aria-hidden="true">' + n.etoiles + '</div><p class="note-message">' + echap(n.message) + '</p></div>';
+    html += '<div class="card apres-note"><h2>' + (fautes.length ? fautes.length + (fautes.length > 1 ? ' fautes trouvées' : ' faute trouvée') : 'Aucune faute trouvée ⭐') + '</h2>';
     fautes.forEach(function (f) { html += '<div class="faute-ligne"><s>' + echap(f.ecrit || '…') + '</s> → <b>' + echap(f.attendu) + '</b>' + (f.regle ? '<br><small>' + echap(f.regle) + '</small>' : '') + '</div>'; });
     html += '<p class="muted">Le site peut se tromper en lisant ton écriture : vérifie avec le texte.</p>';
     // la dictée adaptée se prépare tout de suite, pendant que l'enfant lit ses erreurs
     if (fautes.length) html += '<div id="adaptee"><p class="attente"><span class="spin"></span> Je prépare une nouvelle dictée sur tes erreurs…</p></div>';
-    html += '<button class="gros secondaire" type="button" id="go-texte">📖 Voir le texte et me corriger</button>';
+    html += '<button class="gros secondaire" type="button" id="go-texte">📖 Voir le texte et corriger au stylo rouge</button>';
     html += '</div>';
     box.innerHTML = html;
     $('go-texte').addEventListener('click', function () { afficher('correction'); });
     if (fautes.length) preparerAdaptee(fautes);
+  }
+
+  /* Note ludique : sur 10 du CP au CE1 (1 point par faute), sur 20 du CE2 au CM2 (2 points par faute). */
+  function noteCopie(nb, niveau) {
+    var sur = (niveau === 'cp' || niveau === 'ce1') ? 10 : 20;
+    var note = Math.max(0, sur - nb * (sur / 10));
+    var r = note / sur;
+    var MSG = r === 1 ? ['Zéro faute ! Tu es un champion de l\'orthographe ! 🏆', 'Parfait ! Même la maîtresse serait épatée ! 🌟', 'Aucune faute, bravo ! Tu peux être fier de toi ! 🎉']
+      : r >= 0.8 ? ['Super travail ! Il ne manque presque rien. 💪', 'Très bien ! Encore un petit effort et c\'est parfait. ✨']
+      : r >= 0.5 ? ['C\'est bien ! Regarde tes erreurs, tu vas progresser vite. 👍', 'Pas mal du tout ! Chaque dictée te rend plus fort. 🚀']
+      : ['Courage ! On apprend en se trompant. La prochaine sera meilleure ! 🌱', 'Ne lâche rien ! Tes erreurs vont t\'aider à progresser. 💛'];
+    return { note: note, sur: sur, etoiles: r === 1 ? '⭐⭐⭐' : r >= 0.8 ? '⭐⭐' : r >= 0.5 ? '⭐' : '🌱', message: MSG[Math.floor(Math.random() * MSG.length)] };
   }
 
   function preparerAdaptee(fautes) {

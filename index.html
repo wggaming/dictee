@@ -40,6 +40,10 @@
         <span class="ico">📷</span>
         <span><b>Une dictée sur ma leçon</b><small>Prends ta leçon en photo : le site invente une dictée avec ses règles et ses mots.</small></span>
       </button>
+      <button class="carte-photo" type="button" id="btn-regles">
+        <span class="ico">🎯</span>
+        <span><b>Une dictée sur les règles de mon choix</b><small>Pas de leçon sous la main ? Choisis une ou plusieurs règles de ta classe (accords, conjugaison, mots invariables…).</small></span>
+      </button>
     </div>
 
     <div id="mes-dictees" hidden>
@@ -67,7 +71,7 @@
           <ol>
             <li>Il choisit sa classe et une dictée, prend une feuille et un crayon.</li>
             <li>Le site lit la dictée, il écrit sur sa feuille.</li>
-            <li>À la fin, le texte s'affiche : il compare mot par mot et touche les mots où il s'est trompé.</li>
+            <li>À la fin, le texte s'affiche : il compare mot par mot, corrige sur sa feuille (au stylo rouge par exemple) et touche les mots où il s'est trompé.</li>
             <li>Il recopie ses mots à revoir, ou refait la dictée.</li>
           </ol>
         </div>
@@ -76,10 +80,14 @@
           <ol>
             <li>Même début : le site lit la dictée, il écrit sur sa feuille.</li>
             <li><b>Avant de regarder le texte et avant de corriger au stylo</b>, il prend sa copie en photo. Le site le lui propose dès la fin de la dictée.</li>
-            <li>Le site relève ses fautes et lui explique la règle pour chacune.</li>
-            <li>Il affiche ensuite le texte pour se corriger, et peut faire une nouvelle dictée qui insiste sur ses erreurs.</li>
+            <li>Une note sur 10 (CP, CE1) ou sur 20 (CE2 à CM2) apparaît avec un petit mot d'encouragement, puis ses fautes et la règle pour chacune.</li>
+            <li>Il corrige sur sa feuille, par exemple au stylo rouge. Pendant ce temps, le site a déjà préparé une nouvelle dictée qui insiste sur ses erreurs : elle est prête dès qu'il a fini.</li>
           </ol>
           <p class="muted petit">La photo doit être prise avant toute correction : sinon le site lit les corrections de l'enfant et ne voit plus ses vraies fautes.</p>
+        </div>
+        <div class="cas">
+          <p class="cas-titre">Sans leçon sous la main : les règles au choix</p>
+          <p class="petit" style="margin:0">L'enfant touche une ou plusieurs règles de sa classe (accords, passé composé, participe passé, mots invariables, a / à…) et choisit 1, 2 ou 3 étoiles de difficulté : le site invente la dictée.</p>
         </div>
       </div>
       <p class="muted">La voix est celle de votre appareil : si elle n'est pas en français, ajoutez la voix « Français » dans les réglages de langue du téléphone ou de la tablette.</p>
@@ -92,7 +100,27 @@
     <h1 id="niveau-titre"></h1>
     <p class="lead" id="niveau-intro"></p>
     <button class="gros secondaire" type="button" id="btn-hasard">🎲 Une dictée au hasard</button>
+    <button class="gros secondaire" type="button" id="btn-regles-niveau" hidden>🎯 Choisir les règles à travailler</button>
     <div class="liste" id="liste-dictees"></div>
+  </section>
+
+  <!-- 2b. Dictée sur des règles choisies -->
+  <section class="ecran" id="ecran-regles" hidden>
+    <button class="retour" type="button" data-nav="accueil">← Accueil</button>
+    <h1>Les règles que je veux travailler</h1>
+    <p class="lead">Touche une ou plusieurs règles, choisis la difficulté : le site invente ta dictée.</p>
+    <p class="petit-titre">Ta classe</p><div class="niveaux mini" id="regles-niveaux"></div>
+    <div id="regles-liste"></div>
+    <p class="petit-titre">Difficulté</p>
+    <div class="etoiles-choix" id="regles-etoiles" role="radiogroup" aria-label="Difficulté">
+      <button type="button" data-e="1" role="radio">⭐<small>Facile</small></button>
+      <button type="button" data-e="2" role="radio">⭐⭐<small>Moyen</small></button>
+      <button type="button" data-e="3" role="radio">⭐⭐⭐<small>Difficile</small></button>
+    </div>
+    <button class="gros principal" type="button" id="btn-regles-go" disabled>✨ Créer ma dictée</button>
+    <p class="attente" id="regles-attente" hidden><span class="spin"></span> Le site prépare ta dictée…</p>
+    <div id="regles-resultat"></div>
+    <p class="muted petit">Règles proposées d'après les programmes de français de l'école primaire, classe par classe.</p>
   </section>
 
   <!-- 3. Prêt ? -->
@@ -148,7 +176,7 @@
   <!-- 5. Correction -->
   <section class="ecran" id="ecran-correction" hidden>
     <h1>Je me corrige</h1>
-    <p class="lead">Compare avec ta feuille, mot par mot. <b>Touche les mots où tu t'es trompé.</b></p>
+    <p class="lead">Prends un <b style="color:var(--faute)">stylo rouge</b> 🖍️ et compare avec ta feuille, mot par mot. Corrige tes erreurs directement sur ta feuille, et <b>touche ici les mots où tu t'es trompé.</b></p>
     <div class="texte" id="texte-correction"></div>
     <p class="score" id="score"></p>
     <div class="fin-actions">
@@ -185,6 +213,7 @@
 <script src="stats.js"></script>
 <script src="reglages.js"></script>
 <script src="js/dictees.js"></script>
+<script src="js/regles.js"></script>
 <script src="js/lecteur.js"></script>
 <script src="js/ia.js"></script>
 <script src="js/app.js"></script>

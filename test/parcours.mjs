@@ -20,14 +20,15 @@ await p.addInitScript(() => {
   Object.defineProperty(window, 'speechSynthesis', { value: s }); window.SpeechSynthesisUtterance = U;
 });
 await p.route('**/reglages.js', async r => { const res = await r.fetch(); let t = await res.text(); t = t.replace(/IA_URL = '[^']*'/, "IA_URL = 'http://localhost:8080/ia'"); r.fulfill({ response: res, body: t }); });
-const appelsIA = [];
+const appelsIA = []; let envoiRegles = null;
 await p.route('**/ia', async r => {
-  const d = JSON.parse(r.request().postData()); appelsIA.push(d.action);
+  const d = JSON.parse(r.request().postData()); appelsIA.push(d.action); if (d.action === 'regles') envoiRegles = d;
   const rep = { code: { ok: true },
     lecon: { titre: 'Les noms en -al', regles: ['pluriel des noms en -al'], mots: ['cheval', 'journal'], texte: 'Au marché, les chevaux tirent une charrette. Le marchand lit les journaux du matin.' },
     corriger: { transcription: 'x', fautes: [{ ecrit: 'cheval', attendu: 'chevaux', regle: 'Les noms en -al font leur pluriel en -aux.' }] },
     acheter: { url: 'http://localhost:8080/?achat=1', paiement: 'tr_test123' },
     retour: { code: 'DI-AABSC-G83E3' },
+    regles: { titre: 'Au parc', regles: ['x'], texte: 'Hier, nous sommes allés au parc. Les filles ont couru très vite et elles sont arrivées les premières.' },
     adapter: { titre: 'Sur mes erreurs', regles: ['-al / -aux'], texte: 'Les animaux du zoo mangent. Les chevaux galopent dans les prés.' } }[d.action];
   r.fulfill({ contentType: 'application/json', body: JSON.stringify(rep) });
 });
@@ -89,6 +90,8 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 await p.setInputFiles('#photo-input', { name: 'copie.png', mimeType: 'image/png', buffer: png });
 // la dictée adaptée se prépare toute seule pendant que l'enfant lit ses erreurs
 await p.waitForSelector('#go-adaptee');
+assert.match(await p.textContent('.note-chiffre'), /^9\/10$/); // CE1, 1 faute → 9/10
+await p.waitForTimeout(1900);
 await p.screenshot({ path: OUT + '/6-copie.png', fullPage: true });
 // … et elle l'attend aussi sous le texte, une fois qu'il s'est corrigé lui-même
 await p.click('#go-texte');
@@ -114,7 +117,25 @@ await p.waitForSelector('#go-lecon');
 await p.screenshot({ path: OUT + '/7-lecon.png', fullPage: true });
 await p.click('#go-lecon');
 assert.match(await p.evaluate(() => window.__dictee.dictee.x), /chevaux/);
-assert.deepStrictEqual(appelsIA, ['acheter', 'retour', 'code', 'corriger', 'adapter', 'lecon']);
+// dictée sur des règles choisies (une ou plusieurs), avec la difficulté en étoiles
+await p.click('.brand');
+await p.click('#btn-regles');
+await p.click('#regles-niveaux .niv[data-niv="cm1"]');
+assert(await p.isDisabled('#btn-regles-go'));
+assert(!(await p.isVisible('text=Le passé simple')), 'le passé simple est une règle de CM2');
+await p.click('.puce:has-text("Participe passé avec être")');
+await p.click('.puce:has-text("Mots invariables")');
+await p.click('#regles-etoiles [data-e="3"]');
+await p.screenshot({ path: OUT + '/8-regles.png', fullPage: true });
+await p.click('#btn-regles-go');
+await p.waitForSelector('#go-regles');
+await p.click('#go-regles');
+assert.match(await p.evaluate(() => window.__dictee.dictee.x), /arrivées/);
+assert.deepStrictEqual(appelsIA, ['acheter', 'retour', 'code', 'corriger', 'adapter', 'lecon', 'regles']);
+assert.strictEqual(envoiRegles.etoiles, 3); assert.strictEqual(envoiRegles.regles.length, 2); assert.strictEqual(envoiRegles.niveau, 'CM1');
+// étoiles sur les dictées d'une classe
+await p.click('.brand'); await p.click('.niv[data-niv="ce2"]');
+assert.match(await p.textContent('#liste-dictees'), /⭐⭐⭐/);
 // page légale
 await p.goto('http://localhost:8080/legal.html');
 assert.match(await p.textContent('#cgv'), /6,99/);

@@ -524,8 +524,10 @@
     div.innerHTML = (raison ? '<p><b>' + echap(raison) + '</b></p>' : '') +
       '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +
       (ACHAT_EN_LIGNE ? '<button class="gros principal" type="button" id="lien-achat">Obtenir un code à vie (' + PRICE_LABEL + ')</button><p class="muted petit">Paiement sécurisé Mollie. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions</a></p>' : '<p class="muted">Bientôt disponible.</p>') +
+      '<div class="zone-pack"></div>' +
       '<div class="ligne-code"><input id="saisie-code" placeholder="J\'ai un code" autocomplete="off" autocapitalize="characters"><button class="secondaire" type="button" id="ok-code">OK</button></div>';
     box.appendChild(div);
+    ajouterPack(div.querySelector('.zone-pack'));
     var l = $('lien-achat'); if (l) l.addEventListener('click', function () {
       track('clic-achat'); l.disabled = true; l.textContent = 'Ouverture du paiement…';
       IA.appeler('acheter', {}).then(function (r) { store.set('paiement', r.paiement); location.href = r.url; })
@@ -538,6 +540,32 @@
         .catch(function (e) { alerteDans(div, IA.message(e)); });
     });
   }
+  /* Pack de Noël : un paiement, deux codes (Ma dictée affiché au retour, Tables Express envoyé par mail) */
+  function ajouterPack(zone) {
+    if (!PACK_NOEL || !zone) return;
+    var b = document.createElement('button'); b.className = 'gros secondaire'; b.type = 'button';
+    b.textContent = '🎄 Pack de Noël : Dictée + Tables Express (' + PACK_LABEL + ')';
+    b.addEventListener('click', function () { track('clic-pack'); b.hidden = true; formulairePack(zone); });
+    zone.appendChild(b);
+  }
+  function formulairePack(zone) {
+    var f = document.createElement('form'); f.noValidate = true; // message d'erreur maison, identique sur tous les appareils
+    f.innerHTML = '<p>Un seul paiement, deux codes à vie : Ma dictée (affiché juste après le paiement) et Tables Express (envoyé par mail).</p>' +
+      '<div class="ligne-code"><input id="pack-nom" placeholder="Prénom et nom" autocomplete="name"></div>' +
+      '<div class="ligne-code"><input id="pack-mail" type="email" placeholder="Adresse mail" autocomplete="email"></div>' +
+      '<button class="gros principal" type="submit">Payer ' + PACK_LABEL + '</button>';
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nom = f.querySelector('#pack-nom').value.trim(), mail = f.querySelector('#pack-mail').value.trim();
+      if (nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return alerteDans(f, 'Écris ton prénom, ton nom et une adresse mail valide.');
+      var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Ouverture du paiement…'; track('clic-achat-pack');
+      IA.appeler('acheter_pack', { nom: nom, mail: mail }).then(function (r) { store.set('paiement', r.paiement); location.href = r.url; })
+        .catch(function (err) { btn.disabled = false; btn.textContent = 'Payer ' + PACK_LABEL; alerteDans(f, IA.message(err)); });
+    });
+    zone.appendChild(f);
+  }
+  if (PACK_NOEL && !code() && $('carte-pack')) { $('carte-pack').hidden = false; ajouterPack($('pack-zone')); }
+
   function alerteDans(box, msg) { var p = document.createElement('p'); p.className = 'alerte'; p.textContent = msg; box.appendChild(p); setTimeout(function () { p.remove(); }, 8000); }
 
   function echap(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]; }); }
@@ -551,7 +579,8 @@
     IA.appeler('retour', { paiement: id }).then(function (r) {
       if (r.attente) { if (essai < 8) return setTimeout(function () { retourAchat(essai + 1); }, 4000); box.innerHTML = '<p>Le paiement est encore en cours. Recharge la page dans une minute.</p>'; return; }
       store.set('code', r.code); store.set('paiement', ''); track('achat-ok');
-      box.innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + echap(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur un autre téléphone ou une tablette.</p>';
+      box.innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + echap(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur un autre téléphone ou une tablette.</p>' +
+        (r.pack ? '<p>🎄 Ton code <b>Tables Express</b> arrive par mail dans quelques minutes (regarde dans les courriers indésirables). Il se tape sur jeux.wagramconseil.fr.</p>' : '');
       $('bloc-lecon').hidden = !iaActive;
     }).catch(function (e) {
       if (e.code === 'non_paye') { store.set('paiement', ''); box.innerHTML = '<p>Le paiement n\'a pas abouti : rien n\'a été débité. Tu peux réessayer quand tu veux.</p>'; return; }

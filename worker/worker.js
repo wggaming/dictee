@@ -14,7 +14,8 @@
  *   regles   { regles:[...], etoiles:1-3, niveau, code? } -> { titre, regles, texte }   (sans code : partage les 3 par jour de lecon)
  *   code     { code }                          -> { ok:true }
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
- *   retour   { paiement }                      -> { code } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
+ *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
+ *   retour   { paiement }                      -> { code, pack } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
@@ -23,6 +24,9 @@ const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PRIX = '6.99';
+const PRIX_PACK = '9.99'; // pack de Noël : Ma dictée + Tables Express (un seul paiement, deux codes)
+// Le code Tables Express est envoyé par mail par le script Google de jeux.wagramconseil.fr (automatisation/envoi-code.gs du dépôt tables-express) : il traite tout paiement payé dont metadata.app = 'tables-express'.
+const TABLES_WEBHOOK = 'https://script.google.com/macros/s/AKfycbzhXyh__fb8u1AZ0g0B1362XseuyOm6aDYrBoh9mmRgH03n1vYSqt8z45d8Ad5KK7nZrw/exec';
 const SITE = 'https://dictee.wagramconseil.fr';
 
 export default {
@@ -45,6 +49,7 @@ export default {
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
       if (d.action === 'acheter') return rep(await acheter(env, ORIGINES.includes(origine) ? origine : SITE));
+      if (d.action === 'acheter_pack') return rep(await acheterPack(env, ORIGINES.includes(origine) ? origine : SITE, d));
       if (d.action === 'retour') return rep(await retour(env, String(d.paiement || '')));
 
       // limites quotidiennes (approximatives : compteur en cache par centre de données)
@@ -102,14 +107,21 @@ async function acheter(env, site) {
   const p = await mollie(env, 'POST', 'payments', { amount: { currency: 'EUR', value: PRIX }, description: 'Ma dictée : code à vie (photos et corrections)', redirectUrl: site + '/?achat=1', metadata: { produit: 'dictee' } });
   return { url: p._links.checkout.href, paiement: p.id };
 }
+async function acheterPack(env, site, d) {
+  const nom = String(d.nom || '').trim().slice(0, 100), mail = String(d.mail || '').trim().slice(0, 200);
+  if (nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return { erreur: 'donnees' };
+  const p = await mollie(env, 'POST', 'payments', { amount: { currency: 'EUR', value: PRIX_PACK }, description: 'Pack de Noël : Ma dictée + Tables Express (codes à vie)', redirectUrl: site + '/?achat=1', webhookUrl: TABLES_WEBHOOK, locale: 'fr_FR', metadata: { produit: 'pack', app: 'tables-express', nom, mail } });
+  return { url: p._links.checkout.href, paiement: p.id };
+}
 async function retour(env, id) {
   if (!/^tr_[A-Za-z0-9]+$/.test(id)) return { erreur: 'non_paye' };
   const p = await mollie(env, 'GET', 'payments/' + id);
-  if (!p.metadata || p.metadata.produit !== 'dictee' || p.amount.value !== PRIX) return { erreur: 'non_paye' };
+  const pack = !!p.metadata && p.metadata.produit === 'pack';
+  if (!p.metadata || !((p.metadata.produit === 'dictee' && p.amount.value === PRIX) || (pack && p.amount.value === PRIX_PACK))) return { erreur: 'non_paye' };
   if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
   if (p.status !== 'paid') return { erreur: 'non_paye' };
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
-  return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768) };
+  return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768), pack };
 }
 
 async function compteur(cle, incrementer) {

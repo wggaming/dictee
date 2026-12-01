@@ -483,10 +483,10 @@
     if (fautes.length) preparerAdaptee(fautes);
   }
 
-  /* Note ludique : sur 10 du CP au CE1 (1 point par faute), sur 20 du CE2 au CM2 (2 points par faute). */
+  /* Note ludique : sur 10 du CP au CE1, sur 20 du CE2 au CM2 ; 1 point par faute (choix de Matthieu, 01/12). */
   function noteCopie(nb, niveau) {
     var sur = (niveau === 'cp' || niveau === 'ce1') ? 10 : 20;
-    var note = Math.max(0, sur - nb * (sur / 10));
+    var note = Math.max(0, sur - nb);
     var r = note / sur;
     var MSG = r === 1 ? ['Zéro faute ! Tu es un champion de l\'orthographe ! 🏆', 'Parfait ! Même la maîtresse serait épatée ! 🌟', 'Aucune faute, bravo ! Tu peux être fier de toi ! 🎉']
       : r >= 0.8 ? ['Super travail ! Il ne manque presque rien. 💪', 'Très bien ! Encore un petit effort et c\'est parfait. ✨']

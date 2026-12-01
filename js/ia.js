@@ -37,6 +37,7 @@
     pas_lecon: 'Je ne trouve pas de leçon sur cette photo. Prends la page en entier, bien à plat et éclairée.',
     illisible: 'Je n\'arrive pas à lire la photo. Reprends-la bien à plat, avec plus de lumière.',
     image: 'Cette image ne s\'ouvre pas. Reprends la photo.',
+    donnees: 'Vérifie ton prénom, ton nom et ton adresse mail.',
     non_paye: 'Le paiement n\'a pas abouti.',
     reseau: 'Pas de connexion internet ? Vérifie et réessaie.',
     serveur: 'Le service photo a eu un souci. Réessaie dans un instant.'

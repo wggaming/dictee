@@ -396,6 +396,7 @@
   }
 
   function demanderCode(box, raison) {
+    track('offre-vue-' + (raison ? 'lecon' : 'correction')); // exposition à l'offre payante (tunnel : offre vue → clic-achat → achat-ok)
     var div = document.createElement('div');
     div.innerHTML = (raison ? '<p><b>' + echap(raison) + '</b></p>' : '') +
       '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +

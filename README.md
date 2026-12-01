@@ -24,7 +24,7 @@ Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA2
 
 ## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)
 
-Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `clic-achat`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe).
+Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `offre-vue-correction` / `offre-vue-lecon` (offre payante affichée), `clic-achat`, `achat-ok`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe).
 
 ## Tests
 

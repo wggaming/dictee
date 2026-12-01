@@ -32,6 +32,7 @@ await p.route('**/ia', async r => {
   r.fulfill({ contentType: 'application/json', body: JSON.stringify(rep) });
 });
 
+await p.route('https://gc.zgo.at/**', r => r.abort()); // stats hors ligne : les événements restent dans window.__q
 await p.goto('http://localhost:8080/');
 await p.screenshot({ path: OUT + '/1-accueil.png', fullPage: true });
 await p.click('.niv[data-niv="ce1"]');
@@ -71,6 +72,7 @@ console.log('morceaux dits :', dits.filter(t => /virgule|point/.test(t)).slice(0
 
 // achat : création du paiement, retour sur le site, code affiché
 assert(await p.isVisible('#bloc-premium'));
+assert((await p.evaluate(() => window.__q)).includes('dictee-offre-vue-correction'), 'offre payante mesurée');
 const dictee = await p.evaluate(() => ({ d: window.__dictee.dictee, n: window.__dictee.niveau }));
 await p.click('#lien-achat');
 await p.waitForSelector('.code-achat');

@@ -60,6 +60,28 @@
       <ul class="proof">
         <li>Gros bouton pause</li><li>Réécouter le dernier morceau</li><li>Reprendre toute la phrase</li><li>Texte affiché à la fin pour se corriger</li><li>Du CP au CM2</li><li>Sans inscription, sans publicité</li>
       </ul>
+      <h3 class="deroule-titre">Comment ça se passe : deux cas</h3>
+      <div class="deroule">
+        <div class="cas">
+          <p class="cas-titre">Cas 1 · Gratuit : l'enfant se corrige seul</p>
+          <ol>
+            <li>Il choisit sa classe et une dictée, prend une feuille et un crayon.</li>
+            <li>Le site lit la dictée, il écrit sur sa feuille.</li>
+            <li>À la fin, le texte s'affiche : il compare mot par mot et touche les mots où il s'est trompé.</li>
+            <li>Il recopie ses mots à revoir, ou refait la dictée.</li>
+          </ol>
+        </div>
+        <div class="cas">
+          <p class="cas-titre">Cas 2 · Avec code (6,99 € à vie) : correction par photo</p>
+          <ol>
+            <li>Même début : le site lit la dictée, il écrit sur sa feuille.</li>
+            <li><b>Avant de regarder le texte et avant de corriger au stylo</b>, il prend sa copie en photo. Le site le lui propose dès la fin de la dictée.</li>
+            <li>Le site relève ses fautes et lui explique la règle pour chacune.</li>
+            <li>Il affiche ensuite le texte pour se corriger, et peut faire une nouvelle dictée qui insiste sur ses erreurs.</li>
+          </ol>
+          <p class="muted petit">La photo doit être prise avant toute correction : sinon le site lit les corrections de l'enfant et ne voit plus ses vraies fautes.</p>
+        </div>
+      </div>
       <p class="muted">La voix est celle de votre appareil : si elle n'est pas en français, ajoutez la voix « Français » dans les réglages de langue du téléphone ou de la tablette.</p>
     </section>
   </section>
@@ -112,6 +134,17 @@
     </div>
   </section>
 
+  <!-- 5a. Fin de dictée avec code : photo de la copie AVANT de se corriger -->
+  <section class="ecran" id="ecran-fin" hidden>
+    <div class="pret">
+      <div class="crayon">🎉</div>
+      <h1>Bravo, c'est fini !</h1>
+      <p class="lead"><b>Ne corrige rien pour l'instant.</b> Prends d'abord ta copie en photo, telle que tu l'as écrite : le site va trouver tes fautes et t'expliquer les règles.</p>
+      <button class="gros principal" type="button" id="btn-fin-photo">📷 Photographier ma copie</button>
+      <button class="gros secondaire" type="button" id="btn-fin-seul">Je me corrige seul (voir le texte)</button>
+    </div>
+  </section>
+
   <!-- 5. Correction -->
   <section class="ecran" id="ecran-correction" hidden>
     <h1>Je me corrige</h1>
@@ -124,14 +157,14 @@
     </div>
     <div class="card premium" id="bloc-premium" hidden>
       <h2>📷 Correction par photo</h2>
-      <p>Prends ta copie en photo : le site repère tes fautes, t'explique la règle et te prépare une nouvelle dictée sur tes erreurs.</p>
+      <p>Prends ta copie en photo <b>avant de la corriger toi-même</b> : le site repère tes fautes, t'explique la règle et te prépare une nouvelle dictée sur tes erreurs.</p>
       <div id="premium-actions"></div>
     </div>
   </section>
 
   <!-- 6. Photo (leçon ou copie) -->
   <section class="ecran" id="ecran-photo" hidden>
-    <button class="retour" type="button" data-nav="accueil">← Accueil</button>
+    <button class="retour" type="button" data-nav="accueil" id="photo-retour">← Accueil</button>
     <h1 id="photo-titre">Ma leçon en photo</h1>
     <p class="lead" id="photo-aide">Pose la leçon à plat, bien éclairée, et prends-la en entier.</p>
     <div id="photo-niveau-bloc"><p class="petit-titre">Ta classe</p><div class="niveaux mini" id="photo-niveaux"></div></div>

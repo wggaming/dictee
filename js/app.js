@@ -10,7 +10,7 @@
   var niveauParId = {}; NIVEAUX.forEach(function (n) { niveauParId[n.id] = n; });
 
   /* ---------- Navigation ---------- */
-  var ECRANS = ['accueil', 'niveau', 'pret', 'dictee', 'correction', 'photo'];
+  var ECRANS = ['accueil', 'niveau', 'pret', 'dictee', 'fin', 'correction', 'photo'];
   function afficher(nom, pousser) {
     if (nom !== 'dictee') arreter();
     ECRANS.forEach(function (e) { $('ecran-' + e).hidden = e !== nom; });
@@ -103,7 +103,7 @@
 
   /* ---------- Préparation ---------- */
   function preparer(d, n) {
-    etat.dictee = d; etat.niveau = n;
+    etat.dictee = d; etat.niveau = n; etat.adaptee = null;
     $('retour-pret').onclick = function () { if (DICTEES[n.id].indexOf(d) >= 0) ouvrirNiveau(n.id); else afficher('accueil'); };
     verifierVoix();
     afficher('pret');
@@ -266,9 +266,12 @@
   function terminerDictee() {
     arreter();
     afficherCorrection();
-    afficher('correction');
+    // avec un code : la photo de la copie se prend AVANT que l'enfant voie le texte et se corrige
+    afficher(iaActive && code() ? 'fin' : 'correction');
     track('fin-' + etat.niveau.id);
   }
+  $('btn-fin-photo').addEventListener('click', function () { track('copie-ouvre-fin'); ouvrirPhoto('copie'); });
+  $('btn-fin-seul').addEventListener('click', function () { track('correction-seul'); afficher('correction'); });
   function afficherCorrection() {
     var box = $('texte-correction'); box.innerHTML = '';
     etat.plan.phrases.forEach(function (p, i) {
@@ -317,6 +320,8 @@
     $('photo-titre').textContent = mode === 'lecon' ? 'Ma leçon en photo' : 'Ma copie en photo';
     $('photo-aide').textContent = mode === 'lecon' ? 'Pose la leçon à plat, bien éclairée, et prends-la en entier. Pas de visage sur la photo.' : 'Pose ta feuille à plat, bien éclairée. Cache ton nom si tu l\'as écrit.';
     $('photo-niveau-bloc').hidden = mode !== 'lecon';
+    $('photo-retour').setAttribute('data-nav', mode === 'lecon' ? 'accueil' : 'correction');
+    $('photo-retour').textContent = mode === 'lecon' ? '← Accueil' : '← Voir le texte de la dictée';
     if (mode === 'lecon' && !niveauPhoto) niveauPhoto = etat.niveau || NIVEAUX[2];
     if (niveauPhoto) Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === niveauPhoto.id); });
     $('photo-apercu').hidden = true; $('photo-erreur').hidden = true; $('photo-resultat').innerHTML = ''; $('photo-input').value = '';
@@ -365,6 +370,14 @@
     var bloc = $('bloc-premium'); bloc.hidden = !iaActive; if (!iaActive) return;
     var box = $('premium-actions'); box.innerHTML = '';
     if (!code()) return demanderCode(box);
+    if (etat.adaptee) {
+      var pr = document.createElement('div'); pr.className = 'alerte';
+      pr.innerHTML = '<b>✏️ Ta dictée sur tes erreurs est prête :</b> « ' + echap(etat.adaptee.t) + ' »';
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'gros principal'; go.textContent = '▶ Faire la dictée sur mes erreurs';
+      var ad = etat.adaptee, nv = etat.niveau;
+      go.addEventListener('click', function () { track('adaptee-depuis-correction'); preparer(ad, nv); });
+      box.appendChild(pr); box.appendChild(go);
+    }
     var b = document.createElement('button'); b.type = 'button'; b.className = 'gros principal'; b.textContent = '📷 Photographier ma copie';
     b.addEventListener('click', function () { track('copie-ouvre'); ouvrirPhoto('copie'); });
     box.appendChild(b);
@@ -382,10 +395,29 @@
     var html = '<div class="card"><h2>' + (fautes.length ? fautes.length + (fautes.length > 1 ? ' fautes trouvées' : ' faute trouvée') : 'Aucune faute trouvée ⭐') + '</h2>';
     fautes.forEach(function (f) { html += '<div class="faute-ligne"><s>' + echap(f.ecrit || '…') + '</s> → <b>' + echap(f.attendu) + '</b>' + (f.regle ? '<br><small>' + echap(f.regle) + '</small>' : '') + '</div>'; });
     html += '<p class="muted">Le site peut se tromper en lisant ton écriture : vérifie avec le texte.</p>';
-    if (fautes.length) html += '<button class="gros principal" type="button" id="go-adapter">✏️ Nouvelle dictée sur mes erreurs</button>';
+    // la dictée adaptée se prépare tout de suite, pendant que l'enfant lit ses erreurs
+    if (fautes.length) html += '<div id="adaptee"><p class="attente"><span class="spin"></span> Je prépare une nouvelle dictée sur tes erreurs…</p></div>';
+    html += '<button class="gros secondaire" type="button" id="go-texte">📖 Voir le texte et me corriger</button>';
     html += '</div>';
     box.innerHTML = html;
-    if (fautes.length) $('go-adapter').addEventListener('click', function () { adapter(fautes, this); });
+    $('go-texte').addEventListener('click', function () { afficher('correction'); });
+    if (fautes.length) preparerAdaptee(fautes);
+  }
+
+  function preparerAdaptee(fautes) {
+    var zone = $('adaptee'), source = etat.dictee, niv = etat.niveau;
+    IA.appeler('adapter', { fautes: fautes, texte: source.x, niveau: niv.nom, code: code() }).then(function (r) {
+      var d = nouvelleDictee(r, niv, 'erreurs'); track('adapter-auto-ok');
+      if (etat.dictee !== source) return; // l'enfant est déjà passé à autre chose : la dictée reste dans « Mes dictées »
+      etat.adaptee = d; majPremium(); // elle apparaît aussi sous le texte, quand il a fini de se corriger
+      zone.innerHTML = '<div class="alerte"><b>✏️ Ta nouvelle dictée est prête :</b> « ' + echap(d.t) + ' ». Elle insiste sur tes erreurs.</div>' +
+        '<button class="gros principal" type="button" id="go-adaptee">▶ Faire cette dictée</button>';
+      $('go-adaptee').addEventListener('click', function () { preparer(d, niv); });
+    }).catch(function (e) {
+      zone.innerHTML = '<button class="gros principal" type="button" id="go-adapter">✏️ Nouvelle dictée sur mes erreurs</button>';
+      alerteDans(zone, IA.message(e));
+      $('go-adapter').addEventListener('click', function () { adapter(fautes, this); });
+    });
   }
 
   function adapter(fautes, bouton) {

@@ -360,8 +360,8 @@
     b.addEventListener('click', function () { reglesEtoiles = +b.dataset.e; store.set('etoiles', reglesEtoiles); dessinerRegles(); });
   });
   function ouvrirRegles(n) {
-    var utilisees = store.get('regles-faites', 0);
-    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées sur les règles offertes.'); }
+    var utilisees = store.get('regles-faites', 0) + store.get('lecons', 0); // 3 dictées IA offertes au total (leçon + règles)
+    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées offertes.'); }
     if (!reglesNiveau || (n && n !== reglesNiveau)) { reglesNiveau = n || etat.niveau || NIVEAUX[2]; reglesChoisies = {}; }
     dessinerRegles(); track('regles-ouvre'); afficher('regles');
   }
@@ -403,8 +403,8 @@
     afficher('photo');
   }
   $('btn-lecon').addEventListener('click', function () {
-    var utilisees = store.get('lecons', 0);
-    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées sur ta leçon offertes.'); }
+    var utilisees = store.get('lecons', 0) + store.get('regles-faites', 0); // 3 dictées IA offertes au total (leçon + règles)
+    if (!code() && utilisees >= LECONS_OFFERTES) { afficher('accueil'); return demanderCode($('bloc-lecon'), 'Tu as utilisé tes ' + LECONS_OFFERTES + ' dictées offertes.'); }
     track('lecon-ouvre'); ouvrirPhoto('lecon');
   });
 

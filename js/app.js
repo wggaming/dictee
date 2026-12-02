@@ -549,7 +549,7 @@
       '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +
       (ACHAT_EN_LIGNE ? '<button class="gros principal" type="button" id="lien-achat">Obtenir un code à vie (' + PRICE_LABEL + ')</button><p class="muted petit">Paiement sécurisé. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions</a></p>' : '<p class="muted">Bientôt disponible.</p>') +
       '<div class="zone-pack"></div>' +
-      '<p class="muted petit">Ou le <a href="https://geographie.wagramconseil.fr/france.html?offre=pass" onclick="window.track&&track(\'clic-pass-dictee\')">Pass tous les jeux</a> à 14,99 € : Ma dictée, Tables Express, la carte de France et la frise d\'histoire.</p>' +
+      '<p class="muted petit">Ou le <a href="https://geographie.wagramconseil.fr/france.html?offre=pass" onclick="window.track&&track(\'clic-pass-dictee\')">Pass tous les jeux</a> à 14,99 € : les 8 jeux, dont Ma dictée, Tables Express, les maths, le français, l\'anglais, les sciences, la carte de France et la frise d\'histoire.</p>' +
       '<div class="ligne-code"><input id="saisie-code" placeholder="J\'ai un code" autocomplete="off" autocapitalize="characters"><button class="secondaire" type="button" id="ok-code">OK</button></div>';
     box.appendChild(div);
     ajouterPack(div.querySelector('.zone-pack'));

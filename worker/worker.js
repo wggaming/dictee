@@ -5,6 +5,7 @@
  * Réglages (Cloudflare > Workers > dictee-ia > Settings) :
  *   - Bindings : Workers AI, nom de variable AI
  *   - Variables and Secrets : SEED (secret) = graine des codes d'achat (fichier privé, jamais dans le dépôt)
+ *   - Bindings : KV namespace, nom de variable CODES (plafond de 3 appareils par code ; sans lui, pas de plafond)
  *                             MOLLIE_KEY (secret) = clé API Mollie live_… (paiement du code à 6,99 €)
  *
  * Actions (POST JSON) :
@@ -17,11 +18,13 @@
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
  *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
  *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2' }
+ *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
+ *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
  *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'https://jeux.wagramconseil.fr', 'http://jeux.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 // Jeux de geographie.wagramconseil.fr (carte de France complète) et histoire.wagramconseil.fr (frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
 const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '19.99', anciens: ['14.99'], prefixe: 'PA', libelle: 'Pass famille : tous les jeux, toutes les classes (dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences), codes à vie' },
   // Pass classe (9,99 €) : maths, français, anglais et sciences d'une classe + photos de Ma dictée. Préfixe = classe (C2 prêt pour le CE2).
@@ -34,6 +37,7 @@ const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France com
 const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths' };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
+const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
 const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -60,7 +64,9 @@ export default {
     try {
       const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
       const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
+      if (d.action === 'appareil') return rep(await plafond(env, d.code, d.appareil, /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/) ? { ok: true } : { erreur: 'appareils' });
       if (d.code && !prefixe) return rep({ erreur: 'code' });
+      if (d.code && !(await plafond(env, d.code, d.appareil))) return rep({ erreur: 'appareils' });
       if (d.action === 'verifier') return rep(prefixe ? { ok: true, produit: prefixe } : { erreur: 'code' });
       const codeOk = ['DI', 'PA', 'CP', 'C1', 'C2', 'M1', 'M2'].includes(prefixe); // Pass famille et Pass classe ouvrent les photos ; les codes d'un seul jeu non
       if (d.code && !codeOk) return rep({ erreur: 'code' });
@@ -114,6 +120,25 @@ async function verifierCode(code, seed) {
   if (v.some(x => x < 0)) return false;
   const i = v[0] * 1024 + v[1] * 32 + v[2];
   return (await codeNumero(seed, i, prefixe)).replace(/-/g, '') === c ? prefixe : false;
+}
+
+/* ---------- Plafond d'appareils par code (KV CODES) ----------
+   a:<code> = liste des appareils (au plus MAX_APPAREILS) ; r:<code> = refus au-delà du plafond (date, nombre) ;
+   b:<code> = code désactivé à la main (ajouter la clé dans le KV, valeur libre).
+   Sans KV ou sans identifiant d'appareil (ancienne page en cache), on laisse passer. Les codes vendus avant le 02/12 partent de 0 appareil. */
+async function plafond(env, code, appareil, format) {
+  const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (format && !format.test(c)) return false;
+  const kv = env.CODES, a = String(appareil || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40);
+  if (!kv || !c) return true;
+  if (await kv.get('b:' + c)) return false;
+  if (a.length < 8) return true;
+  const liste = JSON.parse(await kv.get('a:' + c) || '[]');
+  if (liste.includes(a)) return true;
+  if (liste.length < MAX_APPAREILS) { liste.push(a); await kv.put('a:' + c, JSON.stringify(liste)); return true; }
+  const r = JSON.parse(await kv.get('r:' + c) || '{"n":0}');
+  await kv.put('r:' + c, JSON.stringify({ n: r.n + 1, premier: r.premier || new Date().toISOString(), dernier: new Date().toISOString() }));
+  return false;
 }
 
 /* ---------- Paiement Mollie : le code est rendu directement au retour sur le site ---------- */

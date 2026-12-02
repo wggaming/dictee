@@ -11,7 +11,7 @@ const erreurs = []; p.on('pageerror', e => erreurs.push(String(e)));
 await p.route('https://gc.zgo.at/**', r => r.abort());
 try {
   await p.goto('http://localhost:8081/dictee-ce1.html');
-  assert.match(await p.textContent('#prix-code'), /à 6,99 €/);
+  assert.ok(!(await p.textContent('body')).includes('€'), 'pas de prix sur la page de classe (consigne du 02/12/2026)');
   await p.click('#go-lecon');
   await p.waitForSelector('#ecran-photo:not([hidden])');
   assert.equal(await p.textContent('#photo-titre'), 'Ma leçon en photo');

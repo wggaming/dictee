@@ -16,16 +16,22 @@
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
  *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
- *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC' }
- *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
- * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass (vaut pour tout, y compris les photos de Ma dictée).
+ *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2' }
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
+ * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 // Jeux de geographie.wagramconseil.fr (carte de France complète) et histoire.wagramconseil.fr (frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
-const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '14.99', prefixe: 'PA', libelle: 'Pass tous les jeux : dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences (codes à vie)' } };
+const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '19.99', anciens: ['14.99'], prefixe: 'PA', libelle: 'Pass famille : tous les jeux, toutes les classes (dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences), codes à vie' },
+  // Pass classe (9,99 €) : maths, français, anglais et sciences d'une classe + photos de Ma dictée. Préfixe = classe (C2 prêt pour le CE2).
+  classe_cp: { prix: '9.99', prefixe: 'CP', libelle: 'Pass classe CP : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
+  classe_ce1: { prix: '9.99', prefixe: 'C1', libelle: 'Pass classe CE1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
+  classe_ce2: { prix: '9.99', prefixe: 'C2', libelle: 'Pass classe CE2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
+  classe_cm1: { prix: '9.99', prefixe: 'M1', libelle: 'Pass classe CM1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
+  classe_cm2: { prix: '9.99', prefixe: 'M2', libelle: 'Pass classe CM2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' } };
 // Site de retour par produit (si l'achat ne vient pas d'un des sites de jeux)
-const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie' };
+const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths' };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const LIMITE_GRATUIT_JOUR = 3;
@@ -56,7 +62,7 @@ export default {
       const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
       if (d.code && !prefixe) return rep({ erreur: 'code' });
       if (d.action === 'verifier') return rep(prefixe ? { ok: true, produit: prefixe } : { erreur: 'code' });
-      const codeOk = prefixe === 'DI' || prefixe === 'PA'; // les codes des jeux de géographie/histoire n'ouvrent pas les photos de Ma dictée
+      const codeOk = ['DI', 'PA', 'CP', 'C1', 'C2', 'M1', 'M2'].includes(prefixe); // Pass famille et Pass classe ouvrent les photos ; les codes d'un seul jeu non
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
       if (d.action === 'acheter_jeu') return rep(await acheterJeu(env, origine, d));
@@ -102,7 +108,7 @@ async function codeNumero(seed, i, prefixe = 'DI') {
 async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC)[A-Z0-9]{10}$/.test(c)) return false;
+  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC|CP|C1|C2|M1|M2)[A-Z0-9]{10}$/.test(c)) return false;
   const prefixe = c.slice(0, 2);
   const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
   if (v.some(x => x < 0)) return false;
@@ -147,7 +153,7 @@ async function retour(env, id) {
   const p = await mollie(env, 'GET', 'payments/' + id);
   const pack = !!p.metadata && p.metadata.produit === 'pack';
   const jeu = p.metadata && JEUX[p.metadata.produit];
-  if (jeu && p.amount.value === jeu.prix) {
+  if (jeu && (p.amount.value === jeu.prix || (jeu.anciens || []).includes(p.amount.value))) { // anciens : paiement créé avant un changement de prix
     if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
     if (p.status !== 'paid') return { erreur: 'non_paye' };
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));

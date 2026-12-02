@@ -21,7 +21,7 @@ Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil
 
 Cloudflare Workers AI, plan gratuit (10 000 neurones par jour ; au-delà, les appels échouent, rien n'est facturé), modèle Mistral Small 3.1. Worker `dictee-ia` du compte Cloudflare de Wagram Conseil, avec le binding Workers AI `AI` et le secret `SEED` (graine des codes, jamais dans ce dépôt).
 Achat : le Worker crée le paiement Mollie (6,99 €, secret `MOLLIE_KEY`) ; au retour sur le site (`?achat=1`), il vérifie le paiement et rend le code, affiché et enregistré sur l'appareil.
-Jeux de geographie.wagramconseil.fr : le même Worker vend la carte de France complète (GE-, 4,99 €), la frise (FR-, 4,99 €) et le Pass tous les jeux (PA-, 14,99 €, accepté aussi ici pour les photos ; code Tables Express envoyé par mail) : actions `acheter_jeu`, `retour`, `verifier`.
+Jeux de geographie.wagramconseil.fr : le même Worker vend la carte de France complète (GE-, 4,99 €), la frise (FR-, 4,99 €) et le Pass famille (PA-, 19,99 €, accepté aussi ici pour les photos ; code Tables Express envoyé par mail) : actions `acheter_jeu`, `retour`, `verifier`.
 Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA256(SEED, 'DI:' + n°) (7 caractères), vérifiés par le Worker.
 
 ## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)
@@ -35,4 +35,4 @@ Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA2
 ## Barre « Nos jeux » et prix discrets (02/12/2026)
 
 - Une barre commune `<nav class="wg-jeux">` (Tables · Dictée · Géographie · Histoire) est collée en tête des pages des trois sites de jeux (jeux, dictee, geographie), avec son style juste après. Même code partout : si un jeu est ajouté, modifier la barre sur les trois dépôts.
-- Consigne de Matthieu : pas de prix dans les accroches, titres ou boutons des pages ; le prix n'apparaît qu'à la fin des parties gratuites (écran d'offre), avec le lien vers le Pass tous les jeux (`https://geographie.wagramconseil.fr/france.html?offre=pass` ouvre directement l'offre Pass).
+- Consigne de Matthieu : pas de prix dans les accroches, titres ou boutons des pages ; le prix n'apparaît qu'à la fin des parties gratuites (écran d'offre), avec le lien vers le Pass famille (`https://geographie.wagramconseil.fr/france.html?offre=pass` ouvre directement l'offre Pass).

@@ -28,4 +28,4 @@ Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA2
 
 ## Tests
 
-`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright).
+`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright), `node test/page-classe.mjs` (pages de classe : prix, lien « Essayer avec ma leçon »).

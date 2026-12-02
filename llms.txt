@@ -12,5 +12,5 @@
 ## Autres pages
 - [Accueil](https://dictee.wagramconseil.fr/): choisir sa classe et commencer.
 - [Mentions légales, CGV, confidentialité](https://dictee.wagramconseil.fr/legal.html)
-- [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
+- [Jeux Express](https://jeux.wagramconseil.fr/tables-express.html): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
 - [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.

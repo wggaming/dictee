@@ -169,7 +169,7 @@
 
   /* ---------- Voix ---------- */
 /* Voix commune des jeux Wagram (02/12/2026, demande de Matthieu) : voix de femme par défaut, voix d'homme si l'enfant
-   a répondu « Un maître » sur https://jeux.wagramconseil.fr/nos-jeux.html.
+   a répondu « Un maître » sur https://jeux.wagramconseil.fr/.
    Le choix est dans le cookie de domaine wg_maitre (maitresse | maitre ; absent = voix de femme), partagé par tous les sous-domaines
    (clé convenue avec le fil des jeux matières le 02/12) ; la classe est dans wg_classe (CP | CE1 | CE2 | CM1 | CM2).
    L'API de synthèse vocale ne donne pas le genre d'une voix : on le devine d'après son nom (Apple, Google, Microsoft, Android).

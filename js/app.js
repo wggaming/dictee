@@ -174,7 +174,8 @@
     var vs = synth.getVoices().filter(function (v) { return /^fr(-|_|$)/i.test(v.lang); });
     var pref = ['fr-FR', 'fr_FR'];
     vs.sort(function (a, b) {
-      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|thomas|audrey|marie|denise|hortense|natural|premium|enhanced/i.test(v.name) ? 2 : 0); };
+      // voix de femme par défaut (demande des parents) : noms féminins connus devant, masculins derrière
+      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|audrey|marie|denise|hortense|natural|premium|enhanced/i.test(v.name) ? 2 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0); };
       return s(b) - s(a);
     });
     voix = vs[0] || null;

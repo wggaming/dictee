@@ -1,5 +1,7 @@
 # Ma dictée (dictee.wagramconseil.fr)
 
+**Site en ligne : [dictee.wagramconseil.fr](https://dictee.wagramconseil.fr/)** · tous les jeux et simulateurs : [jeux.wagramconseil.fr/nos-jeux.html](https://jeux.wagramconseil.fr/nos-jeux.html) · [vote.wagramconseil.fr](https://vote.wagramconseil.fr/) · [frais.wagramconseil.fr](https://frais.wagramconseil.fr/) · [freelance.wagramconseil.fr](https://freelance.wagramconseil.fr/)
+
 Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil : l'enfant s'entraîne seul sur téléphone ou tablette (gros bouton pause, réécouter le morceau, reprendre la phrase, texte affiché à la fin pour se corriger). Avec un code payant : dictée inventée à partir d'une photo de leçon, correction d'une copie photographiée, nouvelle dictée sur les erreurs. Site statique GitHub Pages, branche `main` = production.
 
 ## Où modifier quoi

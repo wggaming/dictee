@@ -1,8 +1,8 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
 // le Worker n'exporte que son gestionnaire : on charge le fichier en exposant ses fonctions internes
-const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu };';
-const { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond };';
+const { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const f = comparer('Les enfants ont planté des graines dans le jardin.', 'Les enfant on planter des graine dans le jardin');
 assert.deepStrictEqual(f, [{ attendu: 'enfants', ecrit: 'enfant' }, { attendu: 'ont', ecrit: 'on' }, { attendu: 'planté', ecrit: 'planter' }, { attendu: 'graines', ecrit: 'graine' }]);
 assert.deepStrictEqual(comparer('Le chat dort.', 'Le chat dort'), []);
@@ -90,4 +90,17 @@ reponse = { status: 'paid', amount: { value: '0.99' }, metadata: { produit: 'geo
 assert.deepStrictEqual(await retour(env, 'tr_G2'), { erreur: 'non_paye' });
 reponse = { status: 'open', amount: { value: '4.99' }, metadata: { produit: 'geo' } };
 assert.deepStrictEqual(await retour(env, 'tr_G3'), { attente: true });
+// plafond de 3 appareils par code
+const kvm = new Map(), envKV = { CODES: { get: async k => kvm.get(k) || null, put: async (k, v) => { kvm.set(k, v); } } };
+assert(await plafond({}, c, 'appareil0001'));                 // sans KV : pas de plafond
+for (const n of ['appareil0001', 'appareil0002', 'appareil0003']) assert(await plafond(envKV, c, n));
+assert(await plafond(envKV, c, 'appareil0002'));              // appareil déjà connu
+assert(await plafond(envKV, c.toLowerCase(), 'APPAREIL0001'));
+assert(!(await plafond(envKV, c, 'appareil0004')));           // 4e appareil refusé
+assert.strictEqual(JSON.parse(kvm.get('r:' + c.replace(/-/g, ''))).n, 1);
+assert(await plafond(envKV, c, ''));                          // ancienne page sans identifiant : on laisse passer
+kvm.set('b:' + pa.replace(/-/g, ''), '1'); assert(!(await plafond(envKV, pa, 'appareil0001'))); // code désactivé
+assert(!(await plafond(envKV, 'XX-ABCDE-FGHJK', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/)));
+assert(await plafond(envKV, 'TE-ABCDE-FGHJK', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/));
+assert(await plafond(envKV, 'TE-0012-ABCDE', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/));
 console.log('OK worker', c, ge, pa);

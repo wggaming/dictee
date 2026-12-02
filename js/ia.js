@@ -19,13 +19,24 @@
     });
   }
 
+  /* Identifiant aléatoire de l'appareil (cookie partagé par tous les sites *.wagramconseil.fr) : le service de paiement accepte chaque code sur 3 appareils au plus. */
+  function appareil() {
+    try {
+      var m = document.cookie.match(/(?:^|; )wg_appareil=([a-z0-9]{8,40})/), v = m ? m[1] : localStorage.getItem('wg_appareil');
+      if (!v || !/^[a-z0-9]{8,40}$/.test(v)) { var b = new Uint8Array(12); crypto.getRandomValues(b); v = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+      localStorage.setItem('wg_appareil', v);
+      var dom = /(^|\.)wagramconseil\.fr$/.test(location.hostname) ? '; domain=.wagramconseil.fr' : '';
+      document.cookie = 'wg_appareil=' + v + dom + '; path=/; max-age=34560000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      return v;
+    } catch (e) { return ''; }
+  }
   function appeler(action, donnees) {
-    var corps = Object.assign({ action: action }, donnees);
+    var corps = Object.assign({ action: action, appareil: appareil() }, donnees);
     var ctrl = window.AbortController ? new AbortController() : null;
     var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
     return fetch(IA_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal: ctrl && ctrl.signal })
       .then(function (r) { return r.json().catch(function () { return { erreur: 'serveur' }; }); }, function () { throw Erreur('reseau'); })
-      .then(function (d) { clearTimeout(t); if (!d || d.erreur) throw Erreur(d && d.erreur || 'serveur'); return d; },
+      .then(function (d) { clearTimeout(t); if (d && d.erreur === 'appareils') try { window.track && window.track('code-plafond'); } catch (e) {} if (!d || d.erreur) throw Erreur(d && d.erreur || 'serveur'); return d; },
             function (e) { clearTimeout(t); throw e; });
   }
 
@@ -33,6 +44,7 @@
     quota: 'Le service photo a beaucoup servi aujourd\'hui. Réessaie demain matin !',
     limite: 'Tu as utilisé toutes tes photos pour aujourd\'hui. Reviens demain !',
     code: 'Ce code n\'est pas reconnu. Vérifie-le dans le mail reçu après l\'achat.',
+    appareils: 'Ce code est déjà utilisé sur 3 appareils, le maximum prévu. Si c\'est une erreur, écris à matthieu@wagramconseil.fr.',
     code_requis: 'Il faut un code pour utiliser cette fonction.',
     pas_lecon: 'Je ne trouve pas de leçon sur cette photo. Prends la page en entier, bien à plat et éclairée.',
     illisible: 'Je n\'arrive pas à lire la photo. Reprends-la bien à plat, avec plus de lumière.',

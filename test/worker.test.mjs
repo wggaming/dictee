@@ -55,6 +55,10 @@ assert.strictEqual(dernier.body.amount.value, '4.99');
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/france.html?achat=1');
 assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
 await acheterJeu(env, 'https://pirate.example', { produit: 'frise', page: '/../x' });
+assert.strictEqual(dernier.body.redirectUrl, 'https://histoire.wagramconseil.fr/?achat=1'); // frise demandée d'ailleurs : retour sur le site histoire
+await acheterJeu(env, 'https://histoire.wagramconseil.fr', { produit: 'frise', page: '/' });
+assert.strictEqual(dernier.body.redirectUrl, 'https://histoire.wagramconseil.fr/?achat=1');
+await acheterJeu(env, 'https://geographie.wagramconseil.fr.pirate.example', { produit: 'geo', page: '/' });
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/?achat=1');
 assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/' }), { erreur: 'donnees' });
 await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/frise.html', nom: 'Jean Dupont', mail: 'jean@exemple.fr' });

@@ -21,8 +21,8 @@
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, PA = Pass (vaut pour tout, y compris les photos de Ma dictée).
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
-// Jeux de geographie.wagramconseil.fr (carte de France complète, frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+// Jeux de geographie.wagramconseil.fr (carte de France complète) et histoire.wagramconseil.fr (frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
 const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, pass: { prix: '14.99', prefixe: 'PA', libelle: 'Pass tous les jeux : dictée, Tables Express, carte de France, frise (codes à vie)' } };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
@@ -128,7 +128,7 @@ async function acheterPack(env, site, d) {
 async function acheterJeu(env, origine, d) {
   const jeu = JEUX[d.produit];
   if (!jeu) return { erreur: 'donnees' };
-  const site = origine.indexOf('geographie.wagramconseil.fr') > 0 || /localhost|127\.0\.0\.1/.test(origine) ? origine : 'https://geographie.wagramconseil.fr';
+  const site = /^https?:\/\/(geographie|histoire)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : d.produit === 'frise' ? 'https://histoire.wagramconseil.fr' : 'https://geographie.wagramconseil.fr';
   const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
   const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
   if (d.produit === 'pass') {

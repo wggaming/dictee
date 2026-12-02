@@ -355,7 +355,12 @@ function wgVoixScore(v) {
   var iaActive = typeof IA_URL === 'string' && IA_URL && window.IA;
   $('bloc-lecon').hidden = !iaActive;
   var modePhoto = 'lecon', niveauPhoto = null;
-  function code() { return store.get('code', ''); }
+  /* Code d'accès : celui saisi ici, sinon un Pass famille ou classe déjà saisi sur un site de matières (cookie de domaine wg_codes). */
+  function code() {
+    var c = store.get('code', ''); if (c) return c;
+    try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.') : [];
+      return l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2)-/.test(x); })[0] || ''; } catch (e) { return ''; }
+  }
 
   NIVEAUX.forEach(function (n) {
     var b = boutonNiveau(n, 'mini-b');
@@ -567,7 +572,7 @@ function wgVoixScore(v) {
       '<p>Avec un code : dictées sur ta leçon sans limite, correction par photo et dictées sur tes erreurs.</p>' +
       (ACHAT_EN_LIGNE ? '<button class="gros principal" type="button" id="lien-achat">Obtenir un code à vie (' + PRICE_LABEL + ')</button><p class="muted petit">Paiement sécurisé. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions</a></p>' : '<p class="muted">Bientôt disponible.</p>') +
       '<div class="zone-pack"></div>' +
-      '<p><b>Le meilleur prix : le <a href="https://geographie.wagramconseil.fr/france.html?offre=pass" onclick="window.track&&track(\'clic-pass-dictee\')">Pass tous les jeux</a>, 14,99 € pour les 8 jeux</b> au lieu de 41,92 € à l\'unité (' + (PACK_NOEL ? '5 € de plus que le pack de Noël, ' : '') + '1,87 € par jeu) : Ma dictée, Tables Express, maths, français, anglais, sciences, carte de France et frise d\'histoire.</p>' +
+      '<p><b>Le meilleur choix : le <a href="https://geographie.wagramconseil.fr/france.html?offre=pass" onclick="window.track&&track(\'clic-pass-dictee\')">Pass famille</a>, 19,99 € pour tous nos jeux et toutes les classes</b> (' + (PACK_NOEL ? '10 € de plus que le pack de Noël : ' : '') + 'Ma dictée, Tables Express, maths, français, anglais, sciences, carte de France et frise d\'histoire).</p>' +
       '<div class="ligne-code"><input id="saisie-code" placeholder="J\'ai un code" autocomplete="off" autocapitalize="characters"><button class="secondaire" type="button" id="ok-code">OK</button></div>';
     box.appendChild(div);
     ajouterPack(div.querySelector('.zone-pack'));
@@ -578,7 +583,7 @@ function wgVoixScore(v) {
     });
     $('ok-code').addEventListener('click', function () {
       var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
-      if (!/^(DI|PA)-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI- ou PA- pour le Pass).');
+      if (!/^(DI|PA|CP|C1|C2|M1|M2)-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-, par PA- pour le Pass famille, ou par CP-, C1-, C2-, M1-, M2- pour un Pass classe).');
       IA.appeler('code', { code: c }).then(function () { store.set('code', c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
         .catch(function (e) { alerteDans(div, IA.message(e)); });
     });

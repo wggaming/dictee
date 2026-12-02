@@ -62,13 +62,28 @@ await acheterJeu(env, 'https://geographie.wagramconseil.fr.pirate.example', { pr
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/?achat=1');
 assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/' }), { erreur: 'donnees' });
 await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/frise.html', nom: 'Jean Dupont', mail: 'jean@exemple.fr' });
-assert.strictEqual(dernier.body.amount.value, '14.99');
+assert.strictEqual(dernier.body.amount.value, '19.99'); // Pass famille depuis le 02/12/2026
 assert.strictEqual(dernier.body.metadata.app, 'tables-express');
 assert(dernier.body.webhookUrl.startsWith('https://script.google.com/macros/s/'));
 assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'gratuit' }), { erreur: 'donnees' });
 reponse = { status: 'paid', amount: { value: '14.99' }, metadata: { produit: 'pass' } };
 const rpa = await retour(env, 'tr_PASS1'); assert(/^PA-/.test(rpa.code) && rpa.produit === 'PA', JSON.stringify(rpa));
 assert.strictEqual(await verifierCode(rpa.code, 'graine-test'), 'PA');
+// un paiement Pass créé à l'ancien prix (14,99 €) avant le changement reste honoré, et le nouveau prix aussi
+reponse = { status: 'paid', amount: { value: '19.99' }, metadata: { produit: 'pass' } };
+assert(/^PA-/.test((await retour(env, 'tr_PASS2')).code));
+// Pass classe 9,99 € : un préfixe par classe, vendu depuis les sites de matières, ouvre aussi les photos de Ma dictée
+for (const [k, px] of [['classe_cp', 'CP'], ['classe_ce1', 'C1'], ['classe_ce2', 'C2'], ['classe_cm1', 'M1'], ['classe_cm2', 'M2']]) {
+  reponse = { id: 'tr_n', _links: { checkout: { href: 'https://www.mollie.com/checkout/test' } } };
+  await acheterJeu(env, 'https://francais.wagramconseil.fr', { produit: k, page: '/' });
+  assert.strictEqual(dernier.body.amount.value, '9.99'); assert.strictEqual(dernier.body.redirectUrl, 'https://francais.wagramconseil.fr/?achat=1');
+  assert(!dernier.body.webhookUrl, 'pas de code Tables Express avec le Pass classe');
+  reponse = { status: 'paid', amount: { value: '9.99' }, metadata: { produit: k } };
+  const rc = await retour(env, 'tr_C' + px); assert(rc.code.startsWith(px + '-') && rc.produit === px, JSON.stringify(rc));
+  assert.strictEqual(await verifierCode(rc.code, 'graine-test'), px);
+}
+reponse = { status: 'paid', amount: { value: '4.99' }, metadata: { produit: 'classe_ce1' } };
+assert.deepStrictEqual(await retour(env, 'tr_CX'), { erreur: 'non_paye' });
 reponse = { status: 'paid', amount: { value: '4.99' }, metadata: { produit: 'frise' } };
 assert(/^FR-/.test((await retour(env, 'tr_F1')).code));
 reponse = { status: 'paid', amount: { value: '0.99' }, metadata: { produit: 'geo' } };

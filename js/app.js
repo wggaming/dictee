@@ -535,7 +535,7 @@
     });
     $('ok-code').addEventListener('click', function () {
       var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
-      if (!/^DI-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-).');
+      if (!/^(DI|PA)-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI- ou PA- pour le Pass).');
       IA.appeler('code', { code: c }).then(function () { store.set('code', c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
         .catch(function (e) { alerteDans(div, IA.message(e)); });
     });

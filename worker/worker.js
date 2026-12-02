@@ -16,14 +16,16 @@
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
  *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
- *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA' }
- *   acheter_jeu { produit:'geo'|'frise'|'pass', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
- * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, PA = Pass (vaut pour tout, y compris les photos de Ma dictée).
+ *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC' }
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
+ * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass (vaut pour tout, y compris les photos de Ma dictée).
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 // Jeux de geographie.wagramconseil.fr (carte de France complète) et histoire.wagramconseil.fr (frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
-const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, pass: { prix: '14.99', prefixe: 'PA', libelle: 'Pass tous les jeux : dictée, Tables Express, carte de France, frise (codes à vie)' } };
+const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '14.99', prefixe: 'PA', libelle: 'Pass tous les jeux : dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences (codes à vie)' } };
+// Site de retour par produit (si l'achat ne vient pas d'un des sites de jeux)
+const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie' };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const LIMITE_GRATUIT_JOUR = 3;
@@ -96,11 +98,11 @@ async function codeNumero(seed, i, prefixe = 'DI') {
   let s = num; for (let j = 0; j < 7; j++) s += ALPHA[sig[j] & 31];
   return prefixe + '-' + s.slice(0, 5) + '-' + s.slice(5);
 }
-/* Rend le préfixe du code ('DI', 'GE', 'FR' ou 'PA') s'il est authentique, sinon false. */
+/* Rend le préfixe du code ('DI', 'GE', 'FR', 'MA', 'LF', 'AN', 'SC' ou 'PA') s'il est authentique, sinon false. */
 async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^(DI|GE|FR|PA)[A-Z0-9]{10}$/.test(c)) return false;
+  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC)[A-Z0-9]{10}$/.test(c)) return false;
   const prefixe = c.slice(0, 2);
   const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
   if (v.some(x => x < 0)) return false;
@@ -128,7 +130,7 @@ async function acheterPack(env, site, d) {
 async function acheterJeu(env, origine, d) {
   const jeu = JEUX[d.produit];
   if (!jeu) return { erreur: 'donnees' };
-  const site = /^https?:\/\/(geographie|histoire)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : d.produit === 'frise' ? 'https://histoire.wagramconseil.fr' : 'https://geographie.wagramconseil.fr';
+  const site = /^https?:\/\/(geographie|histoire|maths|francais|anglais|sciences)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : 'https://' + SITE_JEU[d.produit] + '.wagramconseil.fr';
   const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
   const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
   if (d.produit === 'pass') {

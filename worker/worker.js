@@ -15,10 +15,16 @@
  *   code     { code }                          -> { ok:true }
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
- *   retour   { paiement }                      -> { code, pack } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
+ *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
+ *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA' }
+ *   acheter_jeu { produit:'geo'|'frise'|'pass', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
+ * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, PA = Pass (vaut pour tout, y compris les photos de Ma dictée).
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+// Jeux de geographie.wagramconseil.fr (carte de France complète, frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
+const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, pass: { prix: '14.99', prefixe: 'PA', libelle: 'Pass tous les jeux : dictée, Tables Express, carte de France, frise (codes à vie)' } };
+const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
@@ -45,9 +51,13 @@ export default {
     try { d = await req.json(); } catch (e) { return rep({ erreur: 'serveur' }, 400); }
     try {
       const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
-      const codeOk = d.code ? await verifierCode(d.code, env.SEED) : false;
+      const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
+      if (d.code && !prefixe) return rep({ erreur: 'code' });
+      if (d.action === 'verifier') return rep(prefixe ? { ok: true, produit: prefixe } : { erreur: 'code' });
+      const codeOk = prefixe === 'DI' || prefixe === 'PA'; // les codes des jeux de géographie/histoire n'ouvrent pas les photos de Ma dictée
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
+      if (d.action === 'acheter_jeu') return rep(await acheterJeu(env, origine, d));
       if (d.action === 'acheter') return rep(await acheter(env, ORIGINES.includes(origine) ? origine : SITE));
       if (d.action === 'acheter_pack') return rep(await acheterPack(env, ORIGINES.includes(origine) ? origine : SITE, d));
       if (d.action === 'retour') return rep(await retour(env, String(d.paiement || '')));
@@ -80,20 +90,22 @@ async function hmac(seed, msg) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(seed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)));
 }
-async function codeNumero(seed, i) {
+async function codeNumero(seed, i, prefixe = 'DI') {
   const num = [Math.floor(i / 1024) % 32, Math.floor(i / 32) % 32, i % 32].map(x => ALPHA[x]).join('');
-  const sig = await hmac(seed, 'DI:' + i);
+  const sig = await hmac(seed, prefixe + ':' + i);
   let s = num; for (let j = 0; j < 7; j++) s += ALPHA[sig[j] & 31];
-  return 'DI-' + s.slice(0, 5) + '-' + s.slice(5);
+  return prefixe + '-' + s.slice(0, 5) + '-' + s.slice(5);
 }
+/* Rend le préfixe du code ('DI', 'GE', 'FR' ou 'PA') s'il est authentique, sinon false. */
 async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^DI[A-Z0-9]{10}$/.test(c)) return false;
+  if (!/^(DI|GE|FR|PA)[A-Z0-9]{10}$/.test(c)) return false;
+  const prefixe = c.slice(0, 2);
   const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
   if (v.some(x => x < 0)) return false;
   const i = v[0] * 1024 + v[1] * 32 + v[2];
-  return (await codeNumero(seed, i)).replace(/-/g, '') === c;
+  return (await codeNumero(seed, i, prefixe)).replace(/-/g, '') === c ? prefixe : false;
 }
 
 /* ---------- Paiement Mollie : le code est rendu directement au retour sur le site ---------- */
@@ -113,10 +125,32 @@ async function acheterPack(env, site, d) {
   const p = await mollie(env, 'POST', 'payments', { amount: { currency: 'EUR', value: PRIX_PACK }, description: 'Pack de Noël : Ma dictée + Tables Express (codes à vie)', redirectUrl: site + '/?achat=1', webhookUrl: TABLES_WEBHOOK, locale: 'fr_FR', metadata: { produit: 'pack', app: 'tables-express', nom, mail } });
   return { url: p._links.checkout.href, paiement: p.id };
 }
+async function acheterJeu(env, origine, d) {
+  const jeu = JEUX[d.produit];
+  if (!jeu) return { erreur: 'donnees' };
+  const site = origine.indexOf('geographie.wagramconseil.fr') > 0 || /localhost|127\.0\.0\.1/.test(origine) ? origine : 'https://geographie.wagramconseil.fr';
+  const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
+  const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
+  if (d.produit === 'pass') {
+    const nom = String(d.nom || '').trim().slice(0, 100), mail = String(d.mail || '').trim().slice(0, 200);
+    if (nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return { erreur: 'donnees' };
+    Object.assign(corps.metadata, { app: 'tables-express', nom, mail }); // le script Google envoie le code Tables Express par mail
+    corps.webhookUrl = TABLES_WEBHOOK;
+  }
+  const p = await mollie(env, 'POST', 'payments', corps);
+  return { url: p._links.checkout.href, paiement: p.id };
+}
 async function retour(env, id) {
   if (!/^tr_[A-Za-z0-9]+$/.test(id)) return { erreur: 'non_paye' };
   const p = await mollie(env, 'GET', 'payments/' + id);
   const pack = !!p.metadata && p.metadata.produit === 'pack';
+  const jeu = p.metadata && JEUX[p.metadata.produit];
+  if (jeu && p.amount.value === jeu.prix) {
+    if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
+    if (p.status !== 'paid') return { erreur: 'non_paye' };
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
+    return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768, jeu.prefixe), produit: jeu.prefixe, pack: false };
+  }
   if (!p.metadata || !((p.metadata.produit === 'dictee' && p.amount.value === PRIX) || (pack && p.amount.value === PRIX_PACK))) return { erreur: 'non_paye' };
   if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
   if (p.status !== 'paid') return { erreur: 'non_paye' };

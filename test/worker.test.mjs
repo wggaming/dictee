@@ -1,8 +1,8 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
 // le Worker n'exporte que son gestionnaire : on charge le fichier en exposant ses fonctions internes
-const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack };';
-const { comparer, codeNumero, verifierCode, retour, acheterPack } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu };';
+const { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const f = comparer('Les enfants ont planté des graines dans le jardin.', 'Les enfant on planter des graine dans le jardin');
 assert.deepStrictEqual(f, [{ attendu: 'enfants', ecrit: 'enfant' }, { attendu: 'ont', ecrit: 'on' }, { attendu: 'planté', ecrit: 'planter' }, { attendu: 'graines', ecrit: 'graine' }]);
 assert.deepStrictEqual(comparer('Le chat dort.', 'Le chat dort'), []);
@@ -39,4 +39,36 @@ reponse = { status: 'paid', amount: { value: '6.99' }, metadata: { produit: 'pac
 assert.deepStrictEqual(await retour(env, 'tr_PACK1'), { erreur: 'non_paye' });
 reponse = { status: 'open', amount: { value: '9.99' }, metadata: { produit: 'pack' } };
 assert.deepStrictEqual(await retour(env, 'tr_PACK1'), { attente: true });
-console.log('OK worker', c);
+
+// jeux de geographie.wagramconseil.fr et Pass : codes à préfixe, paiements
+const ge = await codeNumero('graine-test', 7, 'GE'), pa = await codeNumero('graine-test', 7, 'PA');
+assert(/^GE-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(ge) && /^PA-/.test(pa));
+assert.strictEqual(await verifierCode(ge, 'graine-test'), 'GE');
+assert.strictEqual(await verifierCode(pa, 'graine-test'), 'PA');
+assert.strictEqual(await verifierCode(c, 'graine-test'), 'DI');
+assert.strictEqual(await verifierCode('GE' + ge.slice(2).replace(/^-?./, m => m), 'autre'), false);
+assert.strictEqual(await verifierCode('FR' + ge.slice(2), 'graine-test'), false); // un code GE maquillé en FR est refusé
+assert.notStrictEqual(ge.slice(3), (await codeNumero('graine-test', 7)).slice(3));
+reponse = { id: 'tr_GEO1', _links: { checkout: { href: 'https://www.mollie.com/checkout/g' } } };
+assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'geo', page: '/france.html' }), { url: 'https://www.mollie.com/checkout/g', paiement: 'tr_GEO1' });
+assert.strictEqual(dernier.body.amount.value, '4.99');
+assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/france.html?achat=1');
+assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
+await acheterJeu(env, 'https://pirate.example', { produit: 'frise', page: '/../x' });
+assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/?achat=1');
+assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/' }), { erreur: 'donnees' });
+await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/frise.html', nom: 'Jean Dupont', mail: 'jean@exemple.fr' });
+assert.strictEqual(dernier.body.amount.value, '14.99');
+assert.strictEqual(dernier.body.metadata.app, 'tables-express');
+assert(dernier.body.webhookUrl.startsWith('https://script.google.com/macros/s/'));
+assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'gratuit' }), { erreur: 'donnees' });
+reponse = { status: 'paid', amount: { value: '14.99' }, metadata: { produit: 'pass' } };
+const rpa = await retour(env, 'tr_PASS1'); assert(/^PA-/.test(rpa.code) && rpa.produit === 'PA', JSON.stringify(rpa));
+assert.strictEqual(await verifierCode(rpa.code, 'graine-test'), 'PA');
+reponse = { status: 'paid', amount: { value: '4.99' }, metadata: { produit: 'frise' } };
+assert(/^FR-/.test((await retour(env, 'tr_F1')).code));
+reponse = { status: 'paid', amount: { value: '0.99' }, metadata: { produit: 'geo' } };
+assert.deepStrictEqual(await retour(env, 'tr_G2'), { erreur: 'non_paye' });
+reponse = { status: 'open', amount: { value: '4.99' }, metadata: { produit: 'geo' } };
+assert.deepStrictEqual(await retour(env, 'tr_G3'), { attente: true });
+console.log('OK worker', c, ge, pa);

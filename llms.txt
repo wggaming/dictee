@@ -14,3 +14,10 @@
 - [Mentions légales, CGV, confidentialité](https://dictee.wagramconseil.fr/legal.html)
 - [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
 - [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.
+- [Maths en jeu](https://maths.wagramconseil.fr/): les maths du CP au CM2.
+- [Français en jeu](https://francais.wagramconseil.fr/): lire, conjuguer, accorder, du CP au CM2.
+- [Anglais en jeu](https://anglais.wagramconseil.fr/): les premiers mots et phrases, du CP au CM2.
+- [Sciences en jeu](https://sciences.wagramconseil.fr/): le vivant, l'eau, le ciel, du CP au CM2.
+- [La carte de France](https://geographie.wagramconseil.fr/france.html): régions, départements, fleuves et montagnes.
+- [La frise d'histoire](https://histoire.wagramconseil.fr/): les grandes dates du CM1 et du CM2.
+- [Tous nos jeux pour réviser](https://jeux.wagramconseil.fr/nos-jeux.html): la liste complète, classe par classe, et les prix.

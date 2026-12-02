@@ -142,6 +142,11 @@
       <div class="crayon">📝</div>
       <h1>Prends ta feuille et ton crayon</h1>
       <p class="lead">Écris ton prénom et la date. Quand tu es prêt, appuie sur le gros bouton.</p>
+      <fieldset class="seg vitesse-voix" id="vitesse-pret"><legend>Vitesse de la voix</legend>
+        <label><input type="radio" name="voixv" value="lente"> 🐢 Lente</label>
+        <label><input type="radio" name="voixv" value="normale" checked> Normale</label>
+        <label><input type="radio" name="voixv" value="rapide"> 🐇 Rapide</label>
+      </fieldset>
       <button class="gros principal" type="button" id="btn-go">▶ C'est parti !</button>
       <details class="options">
         <summary>Réglages</summary>
@@ -172,6 +177,11 @@
       <button class="lien" type="button" id="btn-passer">Passer l'écoute ⏭</button>
       <button class="lien" type="button" id="btn-fin">J'ai fini, je corrige ✓</button>
     </div>
+    <fieldset class="seg vitesse-voix mini" id="vitesse-dictee"><legend>Vitesse de la voix</legend>
+      <label><input type="radio" name="voixv2" value="lente"> 🐢 Lente</label>
+      <label><input type="radio" name="voixv2" value="normale" checked> Normale</label>
+      <label><input type="radio" name="voixv2" value="rapide"> 🐇 Rapide</label>
+    </fieldset>
   </section>
 
   <!-- 5a. Fin de dictée avec code : photo de la copie AVANT de se corriger -->

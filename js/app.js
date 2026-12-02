@@ -124,6 +124,30 @@
       r.checked = r.value === t; r.addEventListener('change', function () { store.set('tempo', r.value); });
     });
   })();
+  /* Vitesse de la voix choisie par l'enfant (mémorisée) : multiplie la vitesse du niveau.
+     « Normale » est un peu plus lente qu'avant (l'ancienne vitesse correspond à peu près à « Rapide »). */
+  var VOIX_V = { lente: 0.75, normale: 0.9, rapide: 1.05 };
+  function majVitesseVoix(v) {
+    if (!VOIX_V[v]) v = 'normale';
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=voixv], input[name=voixv2]'), function (r) { r.checked = r.value === v; });
+    return v;
+  }
+  function vitesseVoix(base) {
+    var r = document.querySelector('input[name=voixv]:checked');
+    return Math.round(base * (VOIX_V[r ? r.value : 'normale'] || 0.9) * 100) / 100;
+  }
+  (function () {
+    majVitesseVoix(store.get('voix-vitesse', 'normale'));
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=voixv], input[name=voixv2]'), function (r) {
+      r.addEventListener('change', function () {
+        if (!r.checked) return;
+        store.set('voix-vitesse', majVitesseVoix(r.value)); track('voix-' + r.value);
+        // pendant la dictée : si la voix parle, elle reprend ce morceau à la nouvelle vitesse ; ailleurs, petit exemple
+        if (document.body.dataset.ecran === 'dictee' && etat.plan) { if (etat.joue && etat.timer == null) lancer(etat.idx); } // (pendant le temps d'écriture : rien à couper, la suite sera lue à la nouvelle vitesse)
+        else { deverrouillerVoix(); parler('Je lis à cette vitesse.', vitesseVoix(etat.niveau ? etat.niveau.vitesse : 0.86), function () {}); }
+      });
+    });
+  })();
   function tempo() { var r = document.querySelector('input[name=tempo]:checked'); return r ? parseFloat(r.value) : 1; }
 
   $('btn-go').addEventListener('click', function () {
@@ -141,7 +165,7 @@
     deverrouillerVoix();
     lancer(0);
   });
-  $('btn-test-voix').addEventListener('click', function () { deverrouillerVoix(); parler('Bonjour ! Je vais te lire ta dictée.', 0.9, function () {}); });
+  $('btn-test-voix').addEventListener('click', function () { deverrouillerVoix(); parler('Bonjour ! Je vais te lire ta dictée.', vitesseVoix(etat.niveau ? etat.niveau.vitesse : 0.86), function () {}); });
 
   /* ---------- Voix ---------- */
   var synth = window.speechSynthesis, voix = null;
@@ -188,7 +212,7 @@
   }
 
   /* ---------- Lecture de la dictée ---------- */
-  function vitesse(step) { var v = etat.niveau.vitesse; return step.type === 'morceau' ? v : Math.min(1, v + 0.08); }
+  function vitesse(step) { var v = etat.niveau.vitesse; return vitesseVoix(step.type === 'morceau' ? v : Math.min(1, v + 0.08)); }
   function tempsEcriture(step) { return (1500 + step.mots * etat.niveau.secMot * 1000) * tempo(); }
 
   function lancer(i) {
@@ -284,7 +308,7 @@
       var span = document.createElement('span');
       var ec = document.createElement('button');
       ec.type = 'button'; ec.className = 'ecoute-phrase'; ec.textContent = '🔊'; ec.setAttribute('aria-label', 'Écouter la phrase ' + (i + 1));
-      ec.addEventListener('click', function () { deverrouillerVoix(); parler(Lecteur.aDire(p, $('opt-ponct').checked), etat.niveau.vitesse, function () {}); });
+      ec.addEventListener('click', function () { deverrouillerVoix(); parler(Lecteur.aDire(p, $('opt-ponct').checked), vitesseVoix(etat.niveau.vitesse), function () {}); });
       span.appendChild(ec);
       p.split(' ').forEach(function (w, k) {
         var b = document.createElement('button');

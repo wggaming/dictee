@@ -134,3 +134,5 @@ a.achat{text-decoration:none}
 .etoiles-choix button small{font-size:14px;font-weight:700;color:var(--muted)}
 .etoiles-choix button[aria-checked="true"]{border-color:var(--accent);background:var(--soft)}
 #bloc-lecon{display:grid;gap:12px}
+.autres-titre{font-size:18px;margin:26px 0 0}
+.bloc-photo .carte-photo+.carte-photo{margin-top:10px}

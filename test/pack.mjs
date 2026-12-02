@@ -17,14 +17,20 @@ await p.route('**/ia', async r => {
 });
 await p.route('https://gc.zgo.at/**', r => r.abort());
 await p.goto('http://localhost:8080/');
-assert(await p.isVisible('#carte-pack'), 'carte pack visible');
-await p.click('#pack-zone button');
+// Prix discrets (02/12/2026) : pas de pack sur l'accueil, il apparaît dans l'offre à la fin des dictées offertes
+assert(!(await p.isVisible('#carte-pack')), 'pas de pack sur l\'accueil');
+await p.evaluate(() => localStorage.setItem('dictee.lecons', '3'));
+await p.reload();
+await p.click('#btn-lecon');
+await p.waitForSelector('.zone-pack button');
+assert(await p.isVisible('a[href*="offre=pass"]'), 'lien vers le Pass dans l\'offre');
+await p.click('.zone-pack button');
 await p.fill('#pack-nom', 'Jo'); await p.fill('#pack-mail', 'pas-un-mail');
-await p.click('#pack-zone button[type=submit]');
-assert(await p.isVisible('#pack-zone .alerte'), 'données invalides refusées');
+await p.click('.zone-pack button[type=submit]');
+assert(await p.isVisible('.zone-pack .alerte'), 'données invalides refusées');
 assert.strictEqual(envois.length, 0);
 await p.fill('#pack-nom', 'Jean Dupont'); await p.fill('#pack-mail', 'jean@exemple.fr');
-await p.click('#pack-zone button[type=submit]');
+await p.click('.zone-pack button[type=submit]');
 await p.waitForSelector('.code-achat');
 assert.deepStrictEqual(envois.map(e => e.action), ['acheter_pack', 'retour']);
 assert.strictEqual(envois[0].nom, 'Jean Dupont'); assert.strictEqual(envois[0].mail, 'jean@exemple.fr');

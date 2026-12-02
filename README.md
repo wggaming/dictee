@@ -10,6 +10,7 @@ Dictées pour enfants du CP au CM2, lues à voix haute par la voix de l'appareil
 | Les dictées gratuites, les niveaux (vitesse de lecture, temps d'écriture par mot, longueur des morceaux) | `js/dictees.js` |
 | Le découpage en phrases et morceaux, la ponctuation dite à voix haute | `js/lecteur.js` |
 | Les écrans, la lecture, la correction, les fonctions photo | `js/app.js` |
+| Les 3 vitesses de voix au choix de l'enfant (🐢 lente ×0,75, normale ×0,9, 🐇 rapide ×1,05 de la vitesse du niveau) | `js/app.js` (`VOIX_V`) |
 | Les appels au service IA et les messages d'erreur | `js/ia.js` |
 | Le service IA (Cloudflare Worker `dictee-ia`) : consignes données au modèle, limites par jour, vérification des codes | `worker/worker.js` (à recoller dans Cloudflare après modification) |
 | Les couleurs | `site.css` |
@@ -25,11 +26,11 @@ Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA2
 
 ## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)
 
-Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `offre-vue-correction` / `offre-vue-lecon` (offre payante affichée), `clic-achat`, `achat-ok`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe).
+Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `offre-vue-correction` / `offre-vue-lecon` (offre payante affichée), `clic-achat`, `achat-ok`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe), `voix-lente` / `voix-normale` / `voix-rapide` (vitesse de la voix choisie par l'enfant).
 
 ## Tests
 
-`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright), `node test/page-classe.mjs` (pages de classe : prix, lien « Essayer avec ma leçon »).
+`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright), `node test/page-classe.mjs` (pages de classe : prix, lien « Essayer avec ma leçon »), `node test/vitesse-voix.mjs` (vitesse de la voix lente / normale / rapide sur iPhone et Android émulés : appliquée, réglable pendant la dictée, mémorisée).
 
 ## Barre « Nos jeux » et prix discrets (02/12/2026)
 

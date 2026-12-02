@@ -53,8 +53,8 @@ for (const n of ctx.N) {
 ${liste}
   <section class="card">
     <h2>Une dictée sur la leçon de la semaine</h2>
-    <p>Prenez la leçon en photo : le site invente une nouvelle dictée avec ses règles et ses mots. Puis photographiez la copie : il repère les erreurs et propose une dictée sur ces erreurs. 3 dictées-leçon offertes, puis code à vie.</p>
-    <a class="gros secondaire" href="./?classe=${n.id}" style="text-decoration:none">Essayer avec ma leçon</a>
+    <p>Prenez la leçon en photo : le site invente une nouvelle dictée avec ses règles et ses mots. Puis photographiez la copie : il repère les erreurs et propose une dictée sur ces erreurs. 3 dictées-leçon offertes, puis code à vie<span id="prix-code"></span> (paiement unique, sans abonnement).</p>
+    <a class="gros secondaire" id="go-lecon" href="./?classe=${n.id}&amp;lecon=1" style="text-decoration:none">📷 Essayer avec ma leçon</a>
   </section>
   <footer class="pied">
     Autres classes : ${autres}
@@ -63,7 +63,10 @@ ${liste}
   </footer>
 </div>
 <script src="stats.js"></script>
-<script>document.getElementById('go').addEventListener('click',function(){window.track&&window.track('page-${n.id}-go')});</script>
+<script src="reglages.js"></script>
+<script>document.getElementById('go').addEventListener('click',function(){window.track&&window.track('page-${n.id}-go')});
+document.getElementById('go-lecon').addEventListener('click',function(){window.track&&window.track('page-${n.id}-lecon')});
+if(typeof PRICE_LABEL==='string')document.getElementById('prix-code').textContent=' à '+PRICE_LABEL;</script>
 </body>
 </html>
 `;

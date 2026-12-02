@@ -594,6 +594,8 @@
   try { history.replaceState({ ecran: 'accueil' }, '', location.pathname); } catch (e) {}
   // lien direct vers une classe depuis les pages dictee-<classe>.html : ?classe=ce1
   if (classeDemandee && niveauParId[classeDemandee[1]] && !/[?&]achat=1/.test(rechercheInitiale)) ouvrirNiveau(classeDemandee[1]);
+  // « Essayer avec ma leçon » depuis une page de classe : ?classe=ce1&lecon=1 ouvre directement la photo de leçon (ou l'offre si les dictées offertes sont utilisées)
+  if (classeDemandee && niveauParId[classeDemandee[1]] && /[?&]lecon=1/.test(rechercheInitiale) && iaActive) { niveauPhoto = niveauParId[classeDemandee[1]]; track('lecon-depuis-page'); $('btn-lecon').click(); }
   window.__dictee = etat; // pour les tests
   var lt = $('lien-tables'); if (lt) lt.addEventListener('click', function () { track('clic-site-tables'); });
 })();

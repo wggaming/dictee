@@ -28,11 +28,11 @@ Codes d'achat : `DI-XXXXX-XXXXX` = numéro (3 caractères) + signature HMAC-SHA2
 
 ## Suivi (GoatCounter, sans cookie, chemins préfixés `/dictee`)
 
-Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `offre-vue-correction` / `offre-vue-lecon` (offre payante affichée), `clic-achat`, `achat-ok`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe), `voix-lente` / `voix-normale` / `voix-rapide` (vitesse de la voix choisie par l'enfant).
+Événements (préfixés automatiquement par `dictee-` dans `stats.js`, ex. `dictee-pause`) : `niveau-<classe>`, `hasard`, `debut-<classe>`, `pause`, `re-morceau`, `re-phrase`, `passer-ecoute`, `fin-<classe>`, `fin-anticipee`, `refaire`, `lecon-ouvre`, `lecon-ok`, `copie-ouvre`, `copie-ok`, `adapter-ok`, `offre-vue-correction` / `offre-vue-lecon` (offre payante affichée), `clic-achat`, `achat-ok`, `code-ok`, `ia-erreur-<code>`, `page-<classe>-go` (bouton des pages par classe), `voix-lente` / `voix-normale` / `voix-rapide` (vitesse de la voix choisie par l'enfant), `fin-vers-francais` / `fin-vers-maths` (bloc « Pour continuer à t'entraîner en <classe> » sous la correction, vers francais-<classe>.html / maths-<classe>.html avec utm_source=dictee&utm_medium=fin ; bloc dans `index.html`, liens remplis par `majSuiteJeux` dans `js/app.js`).
 
 ## Tests
 
-`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright), `node test/page-classe.mjs` (pages de classe : prix, lien « Essayer avec ma leçon »), `node test/vitesse-voix.mjs` (vitesse de la voix lente / normale / rapide sur iPhone et Android émulés : appliquée, réglable pendant la dictée, mémorisée).
+`node test/lecteur.test.js` (découpage de toutes les dictées), `node test/worker.test.mjs` (comparaison mot à mot, codes), `node test/parcours.mjs` (parcours complet à 390 px avec voix et IA simulées, Playwright), `node test/page-classe.mjs` (pages de classe : prix, lien « Essayer avec ma leçon »), `node test/fin-jeux.mjs` (dictée CE1 lue jusqu'au bout à 390 et 768 px : bloc vers les jeux de français et de maths de la classe, UTM, événements), `node test/vitesse-voix.mjs` (vitesse de la voix lente / normale / rapide sur iPhone et Android émulés : appliquée, réglable pendant la dictée, mémorisée).
 
 ## Barre « Nos jeux » et prix discrets (02/12/2026)
 

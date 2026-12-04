@@ -342,7 +342,21 @@ function wgVoixScore(v) {
     });
     majScore();
     majPremium();
+    majSuiteJeux();
   }
+  /* Fin de dictée : vers les jeux de français et de maths de la même classe (sans prix ; mesure : dictee-fin-vers-francais / -maths) */
+  function majSuiteJeux() {
+    var bloc = $('suite-jeux'), n = etat.niveau, ok = n && /^(cp|ce1|ce2|cm1|cm2)$/.test(n.id);
+    bloc.hidden = !ok; if (!ok) return;
+    $('suite-titre').textContent = 'Pour continuer à t\'entraîner en ' + n.nom;
+    var utm = '?utm_source=dictee&utm_medium=fin&utm_campaign=' + n.id;
+    $('suite-francais').href = 'https://francais.wagramconseil.fr/francais-' + n.id + '.html' + utm;
+    $('suite-francais').textContent = '📖 Français ' + n.nom;
+    $('suite-maths').href = 'https://maths.wagramconseil.fr/maths-' + n.id + '.html' + utm;
+    $('suite-maths').textContent = '🔢 Maths ' + n.nom;
+  }
+  $('suite-francais').addEventListener('click', function () { track('fin-vers-francais'); });
+  $('suite-maths').addEventListener('click', function () { track('fin-vers-maths'); });
   function majScore() {
     var n = Object.keys(etat.fautes).length;
     $('score').textContent = n === 0 ? 'Aucune faute touchée. Bravo si ta feuille est juste ! ⭐' : n + (n > 1 ? ' mots à revoir' : ' mot à revoir') + '. Recopie-les correctement sous ta dictée.';

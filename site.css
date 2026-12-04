@@ -142,3 +142,8 @@ a.achat{text-decoration:none}
 #bloc-lecon{display:grid;gap:12px}
 .autres-titre{font-size:18px;margin:26px 0 0}
 .bloc-photo .carte-photo+.carte-photo{margin-top:10px}
+.suite-jeux{margin:18px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:16px;text-align:center}
+.suite-jeux p{margin:0 0 8px;font-size:15px;color:var(--muted);font-weight:700}
+.suite-liens{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.suite-liens a{flex:1 1 140px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:14px;background:var(--soft);color:var(--ink);font-weight:700;font-size:16px;text-decoration:none}
+.suite-liens a:active{outline:2px solid var(--accent)}

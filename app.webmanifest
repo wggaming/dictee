@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "Dictée",
+  "short_name": "Dictée",
+  "description": "Dictées gratuites lues à voix haute pour les enfants du CP au CM2. Gros bouton pause, réécouter un morceau ou la phrase, correction affichée à la fin. Sur téléphone et tablette, sans inscription.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3d6cff",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

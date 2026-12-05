@@ -370,8 +370,10 @@ function wgVoixScore(v) {
   $('bloc-lecon').hidden = !iaActive;
   var modePhoto = 'lecon', niveauPhoto = null;
   /* Code d'accès : celui saisi ici, sinon un Pass famille ou classe déjà saisi sur un site de matières (cookie de domaine wg_codes). */
+  /* Partage le code saisi ici avec les autres sites (cookie de domaine wg_codes). */
+  var partagerCode = function (c) { try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.').filter(Boolean) : []; if (!c || l.indexOf(c) > -1) return; l.push(c); document.cookie = 'wg_codes=' + encodeURIComponent(l.join('.')) + (/(^|\.)wagramconseil\.fr$/.test(location.hostname) ? '; domain=.wagramconseil.fr' : '') + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {} };
   function code() {
-    var c = store.get('code', ''); if (c) return c;
+    var c = store.get('code', ''); if (c) { partagerCode(c); return c; }
     try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.') : [];
       return l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2)-/.test(x); })[0] || ''; } catch (e) { return ''; }
   }
@@ -598,7 +600,7 @@ function wgVoixScore(v) {
     $('ok-code').addEventListener('click', function () {
       var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
       if (!/^(DI|PA|CP|C1|C2|M1|M2)-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-, par PA- pour le Pass famille, ou par CP-, C1-, C2-, M1-, M2- pour un Pass classe).');
-      IA.appeler('code', { code: c }).then(function () { store.set('code', c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
+      IA.appeler('code', { code: c }).then(function () { store.set('code', c); partagerCode(c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
         .catch(function (e) { alerteDans(div, IA.message(e)); });
     });
   }
@@ -640,7 +642,7 @@ function wgVoixScore(v) {
     box.innerHTML = '<p class="attente"><span class="spin"></span> Je vérifie ton paiement…</p>';
     IA.appeler('retour', { paiement: id }).then(function (r) {
       if (r.attente) { if (essai < 8) return setTimeout(function () { retourAchat(essai + 1); }, 4000); box.innerHTML = '<p>Le paiement est encore en cours. Recharge la page dans une minute.</p>'; return; }
-      store.set('code', r.code); store.set('paiement', ''); track('achat-ok');
+      store.set('code', r.code); partagerCode(r.code); store.set('paiement', ''); track('achat-ok');
       box.innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + echap(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur un autre téléphone ou une tablette.</p>' +
         (r.pack ? '<p>🎄 Ton code <b>Tables Express</b> arrive par mail dans quelques minutes (regarde dans les courriers indésirables). Il se tape sur jeux.wagramconseil.fr.</p>' : '');
       $('bloc-lecon').hidden = !iaActive;

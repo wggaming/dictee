@@ -317,6 +317,7 @@ function wgVoixScore(v) {
     // avec un code : la photo de la copie se prend AVANT que l'enfant voie le texte et se corrige
     afficher(iaActive && code() ? 'fin' : 'correction');
     track('fin-' + etat.niveau.id);
+    if (window.WGSerie) WGSerie.fin($('texte-correction').parentNode); /* série de jours 🔥 (js/serie.js) */
   }
   $('btn-fin-photo').addEventListener('click', function () { track('copie-ouvre-fin'); ouvrirPhoto('copie'); });
   $('btn-fin-seul').addEventListener('click', function () { track('correction-seul'); afficher('correction'); });

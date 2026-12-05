@@ -372,11 +372,11 @@ function wgVoixScore(v) {
   var modePhoto = 'lecon', niveauPhoto = null;
   /* Code d'accès : celui saisi ici, sinon un Pass famille ou classe déjà saisi sur un site de matières (cookie de domaine wg_codes). */
   /* Partage le code saisi ici avec les autres sites (cookie de domaine wg_codes). */
-  var partagerCode = function (c) { try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.').filter(Boolean) : []; if (!c || l.indexOf(c) > -1) return; l.push(c); document.cookie = 'wg_codes=' + encodeURIComponent(l.join('.')) + (/(^|\.)wagramconseil\.fr$/.test(location.hostname) ? '; domain=.wagramconseil.fr' : '') + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {} };
+  var partagerCode = function (c) { try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.').filter(Boolean) : []; if (!c) return; if (l.indexOf(c) < 0) l.push(c); document.cookie = 'wg_codes=' + encodeURIComponent(l.join('.')) + (/(^|\.)wagramconseil\.fr$/.test(location.hostname) ? '; domain=.wagramconseil.fr' : '') + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {} };
   function code() {
     var c = store.get('code', ''); if (c) { partagerCode(c); return c; }
     try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.') : [];
-      return l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2)-/.test(x); })[0] || ''; } catch (e) { return ''; }
+      var d = l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2)-/.test(x); })[0] || ''; if (d) partagerCode(d); return d; } catch (e) { return ''; }
   }
 
   NIVEAUX.forEach(function (n) {

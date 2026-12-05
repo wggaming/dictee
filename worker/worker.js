@@ -20,7 +20,7 @@
  *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2' }
  *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
  *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
- *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2', page, nom?, mail? } -> { url, paiement }   (pass : nom et mail obligatoires, le code Tables Express part par mail)
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -169,6 +169,10 @@ async function acheterJeu(env, origine, d) {
     if (nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return { erreur: 'donnees' };
     Object.assign(corps.metadata, { app: 'tables-express', nom, mail }); // le script Google envoie le code Tables Express par mail
     corps.webhookUrl = TABLES_WEBHOOK;
+  } else {
+    // Mail facultatif (Pass classe…) : le script Google envoie un reçu avec le code (décision Matthieu 05/12/2026).
+    const mail = String(d.mail || '').trim().slice(0, 200);
+    if (mail && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { corps.metadata.recu = mail; corps.webhookUrl = TABLES_WEBHOOK; }
   }
   const p = await mollie(env, 'POST', 'payments', corps);
   return { url: p._links.checkout.href, paiement: p.id };

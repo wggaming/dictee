@@ -38,7 +38,7 @@ await p.goto('http://localhost:8080/');
 await p.screenshot({ path: OUT + '/1-accueil.png', fullPage: true });
 await p.click('.niv[data-niv="ce1"]');
 assert(await p.isVisible('#ecran-niveau'));
-assert.strictEqual(await p.locator('#liste-dictees .item').count(), 6) // 5 dictées + la dictée de Noël;
+assert.strictEqual(await p.locator('#liste-dictees .item').count(), 10); // 10 dictées de CE1, dont celle de Noël (06/12/2026)
 await p.screenshot({ path: OUT + '/2-niveau.png' });
 await p.locator('#liste-dictees .item').first().click();
 await p.check('#opt-attente').catch(() => {}); await p.uncheck('#opt-attente').catch(() => {});

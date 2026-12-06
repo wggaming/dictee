@@ -21,7 +21,11 @@ var DICTEES = {
     { t: 'Le poisson rouge', x: 'Mon poisson est rouge. Il nage dans le bocal. Je lui donne à manger.' },
     { t: 'Au parc', x: 'Paul va au parc avec Papi. Il joue sur le toboggan. Papi lit le journal.' },
     { t: 'La lune', x: 'Le soir, la lune se lève. Mila regarde le ciel. Elle voit une étoile.' },
-    { t: 'Le bonhomme de neige', x: 'Il neige. Tom fait un bonhomme de neige. Il a un nez en carotte.' }
+    { t: 'Le bonhomme de neige', x: 'Il neige. Tom fait un bonhomme de neige. Il a un nez en carotte.' },
+    { t: 'Le chaton', x: 'Le chaton joue avec une balle. Il saute sur le canapé. Lola rit.' },
+    { t: 'Le bonnet rouge', x: 'Il fait froid. Nina met son bonnet rouge. Elle va à l\'école.' },
+    { t: 'Le bus', x: 'Le bus est jaune. Papi monte dedans. Il va à la gare.' },
+    { t: 'Le pique-nique', x: 'Nous mangeons dans le pré. Maman a du pain et du jus. Le soleil brille.' }
   ],
   ce1: [
     { t: 'Les flaques', x: 'Ce matin, il pleut. Léa met son manteau et ses bottes. Elle saute dans les flaques avec son petit frère. Leur chien court derrière eux.' },
@@ -35,7 +39,11 @@ var DICTEES = {
     { t: 'Le cirque', x: 'Le cirque est arrivé en ville. Les clowns font rire les enfants. Un éléphant gris salue le public.' },
     { t: 'Les escargots', x: 'Après la pluie, les escargots sortent. Ils glissent sur les feuilles vertes. Leurs coquilles brillent au soleil.' },
     { t: 'La rentrée', x: 'C\'est la rentrée. Les élèves rangent leurs cahiers neufs dans leurs cartables. La maîtresse écrit la date au tableau.' },
-    { t: 'Les guirlandes', x: 'Nous décorons la classe pour Noël. Les guirlandes dorées brillent. Les flocons en papier pendent aux fenêtres.' }
+    { t: 'Les guirlandes', x: 'Nous décorons la classe pour Noël. Les guirlandes dorées brillent. Les flocons en papier pendent aux fenêtres.' },
+    { t: 'La montagne', x: 'Mes parents aiment la montagne. Nous marchons sur les chemins. Au sommet, nous voyons des marmottes et un grand lac.' },
+    { t: 'Le train', x: 'Demain, nous prenons le train. Ma grand-mère nous attend à la gare. Elle a préparé des crêpes et une soupe.' },
+    { t: 'La grenouille', x: 'Une grenouille verte saute dans la mare. Les enfants la regardent. Elle attrape une mouche avec sa langue.' },
+    { t: 'Le papillon', x: 'Dans le jardin, un papillon se pose sur une fleur. Ses ailes sont jaunes et bleues. Mon petit frère essaie de le suivre.' }
   ],
   ce2: [
     { t: 'Les châteaux de sable', x: 'Pendant les vacances, nous étions au bord de la mer. Chaque matin, mon frère et moi construisions des châteaux de sable. Les vagues les détruisaient, mais nous recommencions toujours.' },
@@ -49,7 +57,11 @@ var DICTEES = {
     { t: 'Le potager', x: 'Mon grand-père cultive un potager. Il arrose les salades et les tomates chaque soir. Les petits radis rouges sont presque prêts.' },
     { t: 'La mer', x: 'Les vagues roulent sur le sable doré. Les mouettes crient au-dessus des rochers. Nous cherchons des coquillages et des crabes.' },
     { t: 'Le musée', x: 'Au musée, nous regardions de vieux tableaux et des statues anciennes. Le guide racontait leur histoire. Nous l\'écoutions en silence.' },
-    { t: 'La patinoire', x: 'Le samedi, nous allons à la patinoire. Mes amis glissent sur la glace lisse. Je tombe souvent, mais je me relève en riant.' }
+    { t: 'La patinoire', x: 'Le samedi, nous allons à la patinoire. Mes amis glissent sur la glace lisse. Je tombe souvent, mais je me relève en riant.' },
+    { t: 'Les vacances à la ferme', x: 'Pendant les vacances, nous allions chez mon oncle. Il avait une grande ferme. Le matin, je donnais du grain aux poules et je ramassais les œufs.' },
+    { t: 'La bibliothèque', x: 'Le samedi, Inès va à la bibliothèque du quartier. Elle choisit des livres d\'aventures et des bandes dessinées. Puis elle les lit dans un grand fauteuil.' },
+    { t: 'Le cerf-volant', x: 'Le vent soufflait fort sur la plage. Mon père et moi, nous lancions un cerf-volant rouge. Il montait très haut dans le ciel gris.' },
+    { t: 'Les fourmis', x: 'Les petites fourmis noires transportent des miettes de pain. Elles marchent en file jusqu\'à leur fourmilière. Elles travaillent sans jamais s\'arrêter.' }
   ],
   cm1: [
     { t: 'La cabane abandonnée', x: 'Au fond de la forêt, une vieille cabane abandonnée attirait la curiosité des enfants du village. Un après-midi, Paul et Inès décidèrent d\'y entrer. La porte grinça, et une chouette s\'envola brusquement.' },
@@ -63,7 +75,11 @@ var DICTEES = {
     { t: 'La fête de l\'école', x: 'Les parents ont installé des tables dans la cour. Les élèves ont chanté et ont joué une pièce de théâtre. À la fin, tout le monde a applaudi longuement.' },
     { t: 'Le volcan', x: 'Le volcan s\'est réveillé un matin d\'été. Une épaisse fumée est montée vers le ciel, puis la lave a coulé sur ses pentes. Les habitants ont quitté leurs maisons.' },
     { t: 'La boulangerie', x: 'Chaque matin, le boulanger se lève avant le jour. Il pétrit la pâte et enfourne les baguettes. Quand le soleil se lève, l\'odeur du pain chaud envahit la rue.' },
-    { t: 'Le renard et la poule', x: 'Une nuit, le renard s\'approcha du poulailler. Il guetta longtemps, mais le chien aboya. Le renard s\'enfuit dans les bois sans rien emporter.' }
+    { t: 'Le renard et la poule', x: 'Une nuit, le renard s\'approcha du poulailler. Il guetta longtemps, mais le chien aboya. Le renard s\'enfuit dans les bois sans rien emporter.' },
+    { t: 'Le match de rugby', x: 'Samedi dernier, nous sommes allés voir un match de rugby. Les joueurs ont couru sous la pluie pendant toute la partie. À la fin, notre équipe a gagné et les supporters ont chanté.' },
+    { t: 'Le vieux marin', x: 'Le vieux marin raconta son voyage aux enfants. Il avait traversé l\'océan sur un petit voilier. Une nuit, une baleine nagea près de son bateau.' },
+    { t: 'Les cerises', x: 'Ma tante a cueilli des cerises dans son verger. Elle en a fait de la confiture et un clafoutis. Nous avons tout goûté le soir même.' },
+    { t: 'La sortie au musée', x: 'Ce matin, la classe est partie au musée. Les élèves ont observé des statues et des tableaux anciens. Ils ont posé beaucoup de questions au guide.' }
   ],
   cm2: [
     { t: 'Le départ du navire', x: 'Lorsque le navire quitta le port, les passagers se pressèrent sur le pont pour saluer leurs familles. Le vent gonflait les voiles, et la côte disparut peu à peu derrière l\'horizon brumeux.' },
@@ -77,7 +93,11 @@ var DICTEES = {
     { t: 'Le phare', x: 'Sur l\'île battue par les vents se dresse un vieux phare. Autrefois, un gardien y vivait toute l\'année ; chaque soir, il allumait la lampe qui guidait les navires. Aujourd\'hui, la lumière s\'allume toute seule.' },
     { t: 'La lettre', x: 'Ma chère cousine, je t\'écris depuis la montagne, où nous passons nos vacances. Hier, nous avons marché jusqu\'à un lac gelé. Les sommets enneigés étaient magnifiques. Je t\'embrasse.' },
     { t: 'Les dinosaures', x: 'Il y a des millions d\'années, les dinosaures peuplaient la Terre. Certains étaient gigantesques, d\'autres pas plus grands qu\'une poule. Les fossiles que les scientifiques ont retrouvés nous permettent de les connaître.' },
-    { t: 'Le marché de Provence', x: 'Sous les platanes, les marchands ont dressé leurs étals colorés. On y trouve des olives, des fromages de chèvre et des herbes parfumées. Les touristes flânent entre les allées en goûtant les spécialités.' }
+    { t: 'Le marché de Provence', x: 'Sous les platanes, les marchands ont dressé leurs étals colorés. On y trouve des olives, des fromages de chèvre et des herbes parfumées. Les touristes flânent entre les allées en goûtant les spécialités.' },
+    { t: 'La traversée', x: 'Après plusieurs semaines de navigation, les marins aperçurent enfin une île. Ils jetèrent l\'ancre dans une baie paisible et descendirent à terre. Des oiseaux aux couleurs vives s\'envolèrent à leur approche.' },
+    { t: 'Le jardin partagé', x: 'Dans notre quartier, les habitants ont créé un jardin partagé. Chacun y cultive ses légumes et échange ses conseils. Les tomates que nous avons récoltées étaient délicieuses.' },
+    { t: 'L\'orage', x: 'Le ciel s\'assombrit brusquement et de grosses gouttes commencèrent à tomber. Les promeneurs se réfugièrent sous un porche. Quelques minutes plus tard, un arc-en-ciel apparut au-dessus des toits.' },
+    { t: 'La classe de neige', x: 'Pendant la classe de neige, nous avons appris à skier. Les moniteurs étaient patients et nous encourageaient sans cesse. Le dernier jour, chacun a reçu une médaille bien méritée.' }
   ]
 };
 if (typeof module !== 'undefined') module.exports = { NIVEAUX: NIVEAUX, DICTEES: DICTEES };

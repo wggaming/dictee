@@ -552,9 +552,9 @@ function wgVoixScore(v) {
     var sur = (niveau === 'cp' || niveau === 'ce1') ? 10 : 20;
     var note = Math.max(0, sur - nb);
     var r = note / sur;
-    var MSG = r === 1 ? ['Zéro faute ! Tu es un champion de l\'orthographe ! 🏆', 'Parfait ! Même la maîtresse serait épatée ! 🌟', 'Aucune faute, bravo ! Tu peux être fier de toi ! 🎉']
+    var MSG = r === 1 ? ['Zéro faute ! L\'orthographe n\'a plus de secret pour toi ! 🏆', 'Parfait ! Même la maîtresse serait épatée ! 🌟', 'Aucune faute, bravo ! Quel beau travail ! 🎉']
       : r >= 0.8 ? ['Super travail ! Il ne manque presque rien. 💪', 'Très bien ! Encore un petit effort et c\'est parfait. ✨']
-      : r >= 0.5 ? ['C\'est bien ! Regarde tes erreurs, tu vas progresser vite. 👍', 'Pas mal du tout ! Chaque dictée te rend plus fort. 🚀']
+      : r >= 0.5 ? ['C\'est bien ! Regarde tes erreurs, tu vas progresser vite. 👍', 'Pas mal du tout ! Chaque dictée te fait progresser. 🚀']
       : ['Courage ! On apprend en se trompant. La prochaine sera meilleure ! 🌱', 'Ne lâche rien ! Tes erreurs vont t\'aider à progresser. 💛'];
     return { note: note, sur: sur, etoiles: r === 1 ? '⭐⭐⭐' : r >= 0.8 ? '⭐⭐' : r >= 0.5 ? '⭐' : '🌱', message: MSG[Math.floor(Math.random() * MSG.length)] };
   }

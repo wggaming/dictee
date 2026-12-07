@@ -10,8 +10,9 @@ const m = L.morceaux('Pendant les vacances, nous étions au bord de la mer.', 4)
 ok(m[0] === 'Pendant les vacances,', 'coupe à la virgule : ' + m[0]);
 ok(m.every(x => x.split(' ').length <= 5), 'morceaux courts ' + JSON.stringify(m));
 ok(m.join(' ') === 'Pendant les vacances, nous étions au bord de la mer.', 'rien de perdu');
-ok(L.aDire('Le chat dort.', true) === 'Le chat dort, point', L.aDire('Le chat dort.', true));
-ok(L.aDire('Ce matin, il pleut', true) === 'Ce matin, virgule, il pleut', L.aDire('Ce matin, il pleut', true));
+ok(L.aDire('Le chat dort.', true) === 'Le chat dort | point', L.aDire('Le chat dort.', true));
+ok(L.aDire('Ce matin, il pleut', true) === 'Ce matin | virgule | il pleut', L.aDire('Ce matin, il pleut', true));
+ok(L.morceaux('Les enfants jouent dans le jardin de la grande maison.', 4).every(x => !/ (les|le|la|de|dans|grande)$/.test(x)), 'groupes de souffle ' + JSON.stringify(L.morceaux('Les enfants jouent dans le jardin de la grande maison.', 4)));
 ok(L.aDire('chacune d\'elles :', true).endsWith('deux points'), 'deux points');
 ok(L.aDire('Le chat dort.', false) === 'Le chat dort.', 'sans ponctuation');
 

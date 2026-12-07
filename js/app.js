@@ -126,7 +126,10 @@
   })();
   /* Vitesse de la voix choisie par l'enfant (mémorisée) : multiplie la vitesse du niveau.
      « Normale » est un peu plus lente qu'avant (l'ancienne vitesse correspond à peu près à « Rapide »). */
-  var VOIX_V = { lente: 0.75, normale: 0.9, rapide: 1.05 };
+  /* 07/12/2026 (Matthieu : « la lecture doit être fluide », « conservatoire » lu « conservatoi-reu ») : une voix trop ralentie
+     détache les syllabes et prononce les e muets. On garde un débit proche du naturel ; la lenteur vient des silences
+     entre les groupes de mots et du temps laissé pour écrire. */
+  var VOIX_V = { lente: 0.88, normale: 1, rapide: 1.1 };
   function majVitesseVoix(v) {
     if (!VOIX_V[v]) v = 'normale';
     Array.prototype.forEach.call(document.querySelectorAll('input[name=voixv], input[name=voixv2]'), function (r) { r.checked = r.value === v; });
@@ -156,7 +159,7 @@
     var st = etat.plan.steps;
     // petites annonces dites aux changements d'étape
     for (var i = 0; i < st.length; i++) {
-      if (st[i].type === 'morceau' && (i === 0 || st[i - 1].type !== 'morceau')) st[i].annonce = 'À toi d\'écrire.';
+      if ((st[i].type === 'morceau' || st[i].type === 'phrase') && (i === 0 || st[i - 1].type === 'ecoute')) st[i].annonce = 'À toi d\'écrire.';
       if (st[i].type === 'relecture' && st[i - 1] && st[i - 1].type !== 'relecture') st[i].annonce = 'Je relis toute la dictée. Vérifie ta feuille.';
     }
     etat.idx = 0; etat.dernierMorceau = -1; etat.fautes = {};
@@ -192,7 +195,7 @@ function wgVoixScore(v) {
     var pref = ['fr-FR', 'fr_FR'];
     vs.sort(function (a, b) {
       // voix de femme par défaut (demande des parents) : noms féminins connus devant, masculins derrière
-      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|audrey|marie|denise|hortense|natural|premium|enhanced/i.test(v.name) ? 2 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); };
+      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|audrey|marie|denise|hortense/i.test(v.name) ? 2 : 0) + (/natural|neural|premium|enhanced|online|amélioré|qualité supérieure/i.test(v.name) ? 6 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); };
       return s(b) - s(a);
     });
     voix = vs[0] || null;
@@ -210,7 +213,23 @@ function wgVoixScore(v) {
     try { synth.cancel(); var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'fr-FR'; synth.speak(u); } catch (e) {}
   }
 
+  /* Plusieurs énoncés séparés par | (groupe de mots | « virgule ») : lus l'un après l'autre avec un petit silence. */
   function parler(texte, vitesse, fin) {
+    var bouts = String(texte).split(/\s*\|\s*/).filter(Boolean);
+    if (bouts.length <= 1) return parler1(bouts[0] || texte, vitesse, fin);
+    var mon = etat.jeton + 1, k = 0;
+    (function suite() {
+      if (k > 0 && mon !== etat.jeton) return; // arrêté ou relancé entre deux énoncés
+      var b = bouts[k++];
+      parler1(b, vitesse, function () {
+        mon = etat.jeton;
+        if (k >= bouts.length) return fin();
+        etat.timerBout = setTimeout(function () { if (mon === etat.jeton) suite(); }, 320);
+      });
+      mon = etat.jeton;
+    })();
+  }
+  function parler1(texte, vitesse, fin) {
     if (!synth) { setTimeout(fin, 1500); return; }
     var mon = ++etat.jeton, fini = false;
     var u = new SpeechSynthesisUtterance(texte);
@@ -225,12 +244,12 @@ function wgVoixScore(v) {
     if (synth.paused) synth.resume();
   }
   function arreter() {
-    etat.jeton++; clearTimeout(etat.timer); etat.timer = null; etat.joue = false;
+    etat.jeton++; clearTimeout(etat.timer); clearTimeout(etat.timerBout); etat.timer = null; etat.joue = false;
     if (synth) try { synth.cancel(); } catch (e) {}
   }
 
   /* ---------- Lecture de la dictée ---------- */
-  function vitesse(step) { var v = etat.niveau.vitesse; return vitesseVoix(step.type === 'morceau' ? v : Math.min(1, v + 0.08)); }
+  function vitesse(step) { var v = etat.niveau.vitesse; return vitesseVoix(step.type === 'morceau' ? v : Math.min(1, v + 0.04)); }
   function tempsEcriture(step) { return (1500 + step.mots * etat.niveau.secMot * 1000) * tempo(); }
 
   function lancer(i) {
@@ -241,7 +260,7 @@ function wgVoixScore(v) {
     var step = st[i];
     if (step.type === 'morceau') etat.dernierMorceau = i;
     majInterface('lecture');
-    var texte = (step.annonce ? step.annonce + ' … ' : '') + step.dire;
+    var texte = (step.annonce ? step.annonce + ' | ' : '') + step.dire;
     step.annonce = null; // l'annonce n'est dite qu'une fois
     parler(texte, vitesse(step), function () { apres(i); });
   }
@@ -256,7 +275,7 @@ function wgVoixScore(v) {
       etat.timer = setTimeout(function () { lancer(i + 1); }, tempsEcriture(step));
     } else {
       majInterface('lecture');
-      etat.timer = setTimeout(function () { lancer(i + 1); }, step.type === 'ecoute' && suivant.type === 'morceau' ? 1500 : 700);
+      etat.timer = setTimeout(function () { lancer(i + 1); }, step.type === 'ecoute' && suivant.type !== 'ecoute' ? 1500 : step.type === 'phrase' ? 1000 : 700);
     }
   }
 
@@ -268,6 +287,7 @@ function wgVoixScore(v) {
     var e = $('etape'), c = $('consigne'), btn = $('btn-play');
     if (cur.type === 'ecoute') { e.textContent = 'Écoute toute la dictée'; c.textContent = 'Écoute bien, n\'écris pas encore.'; }
     else if (cur.type === 'morceau') { e.textContent = 'Phrase ' + (cur.phrase + 1) + ' sur ' + nbPh; c.textContent = mode === 'ecrire' ? 'Écris ce que tu as entendu ✏️' : mode === 'attente' ? 'Quand tu as fini d\'écrire, appuie sur ▶' : 'Écoute…'; }
+    else if (cur.type === 'phrase') { e.textContent = 'Phrase ' + (cur.phrase + 1) + ' sur ' + nbPh; c.textContent = 'Écoute la phrase en entier, puis écris-la morceau par morceau.'; }
     else { e.textContent = 'Relecture'; c.textContent = 'Vérifie ta feuille pendant que j\'écoute avec toi.'; }
     if (mode === 'attente' && st[etat.idx] && st[etat.idx].type !== 'morceau' && st[etat.idx - 1] && st[etat.idx - 1].type === 'morceau') { e.textContent = 'Phrase ' + nbPh + ' sur ' + nbPh; }
     $('barre').style.width = Math.round(100 * faits / Math.max(1, morceaux.length)) + '%';
@@ -381,7 +401,7 @@ function wgVoixScore(v) {
 
   NIVEAUX.forEach(function (n) {
     var b = boutonNiveau(n, 'mini-b');
-    b.addEventListener('click', function () { niveauPhoto = n; Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === n.id); }); });
+    b.addEventListener('click', function () { niveauPhoto = n; majPhotoNiveau(); });
     $('photo-niveaux').appendChild(b);
   });
 
@@ -454,6 +474,13 @@ function wgVoixScore(v) {
     });
   });
 
+  /* La dictée tirée de la leçon est écrite, lue et corrigée au niveau de la classe : tant qu'elle n'est pas choisie, pas de photo. */
+  function majPhotoNiveau() {
+    Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', !!niveauPhoto && c.dataset.niv === niveauPhoto.id); });
+    var sans = modePhoto === 'lecon' && !niveauPhoto;
+    $('photo-input').disabled = sans; $('photo-input').parentNode.classList.toggle('inactif', sans);
+    $('photo-niveau-aide').hidden = !sans;
+  }
   function ouvrirPhoto(mode) {
     modePhoto = mode;
     $('photo-titre').textContent = mode === 'lecon' ? 'Ma leçon en photo' : 'Ma copie en photo';
@@ -461,8 +488,12 @@ function wgVoixScore(v) {
     $('photo-niveau-bloc').hidden = mode !== 'lecon';
     $('photo-retour').setAttribute('data-nav', mode === 'lecon' ? 'accueil' : 'correction');
     $('photo-retour').textContent = mode === 'lecon' ? '← Accueil' : '← Voir le texte de la dictée';
-    if (mode === 'lecon' && !niveauPhoto) niveauPhoto = etat.niveau || NIVEAUX[2];
-    if (niveauPhoto) Array.prototype.forEach.call($('photo-niveaux').children, function (c) { c.classList.toggle('on', c.dataset.niv === niveauPhoto.id); });
+    // la classe : celle choisie sur un autre jeu Wagram (cookie wg_classe), sinon la dernière utilisée ; sinon on la demande
+    if (mode === 'lecon' && !niveauPhoto) {
+      var mc = document.cookie.match(/(?:^|; )wg_classe=(CP|CE1|CE2|CM1|CM2)(?:;|$)/);
+      niveauPhoto = (mc && niveauParId[mc[1].toLowerCase()]) || etat.niveau || null;
+    }
+    majPhotoNiveau();
     $('photo-apercu').hidden = true; $('photo-erreur').hidden = true; $('photo-resultat').innerHTML = ''; $('photo-input').value = '';
     afficher('photo');
   }
@@ -501,6 +532,7 @@ function wgVoixScore(v) {
     var box = $('photo-resultat');
     box.innerHTML = '<div class="card"><h2>Ta dictée est prête ✓</h2><p>« ' + echap(d.t) + ' »' + (d.regles.length ? '<br><small class="muted">Elle travaille : ' + echap(d.regles.join(', ')) + '</small>' : '') + '</p>' +
       '<button class="gros principal" type="button" id="go-lecon">▶ Faire cette dictée</button>' +
+      (r.surlignes && r.surlignes.length ? '<p><small class="muted">Mots surlignés travaillés en priorité : ' + echap(r.surlignes.join(', ')) + '</small></p>' : '') +
       '<details><summary class="muted">Voir le texte (pour les parents)</summary><p>' + echap(d.x) + '</p></details></div>';
     $('go-lecon').addEventListener('click', function () { preparer(d, niveauPhoto); });
   }

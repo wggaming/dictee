@@ -226,17 +226,31 @@ function propre(t) {
 }
 const SYS = 'Tu es professeur des écoles en France. Tu écris en français impeccable : orthographe, accords, conjugaison et ponctuation sans aucune faute. Tu réponds uniquement avec un objet JSON valide, sans texte autour.';
 
+/* Ce qu'on peut demander à chaque classe (programmes de français 2024-2025, cycles 2 et 3) : la dictée tirée d'une photo
+   reste au niveau de la classe choisie (demande de Matthieu, 07/12/2026). */
+const ATTENDUS = {
+  CP: 'phrases très courtes au présent, mots simples et réguliers, pluriel des noms en -s, majuscule et point',
+  CE1: 'phrases courtes ; présent, futur et passé composé des verbes courants ; accord dans le groupe nominal simple ; pluriel en -s et -x ; homophones a/à, et/est',
+  CE2: 'présent, futur, imparfait et passé composé ; accord du verbe avec son sujet ; accords dans le groupe nominal ; homophones a/à, et/est, son/sont, on/ont',
+  CM1: 'présent, imparfait, futur, passé composé et passé simple aux 3e personnes ; accord du participe passé avec être ; accords dans le groupe nominal ; homophones courants',
+  CM2: 'tous les temps simples courants et le passé composé ; accord du participe passé avec être ; accords dans le groupe nominal et du verbe avec un sujet éloigné ou inversé ; homophones'
+};
+
 async function lecon(env, image, niveau) {
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(image || '')) return { erreur: 'image' };
   const r = json(await demander(env, SYS,
     `Voici la photo d'une leçon de français d'un élève de ${niveau}.
 1. Repère la ou les règles d'orthographe, de grammaire ou de conjugaison de la leçon, et la liste de mots à apprendre s'il y en a une.
-2. Écris une NOUVELLE dictée originale de ${LONGUEUR[niveau]} mots, adaptée à un élève de ${niveau}, qui applique ces règles plusieurs fois et réutilise le plus possible de mots de la leçon. Ne recopie pas les exemples de la leçon. Une petite histoire avec des phrases simples, des points et des virgules ; pas de tiret, pas de parenthèse, pas de guillemets, pas de chiffres.
+2. Repère les mots SURLIGNÉS (au surligneur fluo, ou entourés, soulignés en couleur) : ce sont les mots que l'élève doit apprendre en priorité.
+3. Écris une NOUVELLE dictée originale de ${LONGUEUR[niveau]} mots, adaptée à un élève de ${niveau}, qui applique ces règles plusieurs fois. Utilise d'abord TOUS les mots surlignés, chacun au moins une fois, puis le plus possible d'autres mots de la leçon. Ne recopie pas les exemples de la leçon. Reste au niveau ${niveau} : ${ATTENDUS[niveau] || ATTENDUS.CE2}. Une petite histoire avec des phrases simples, des points et des virgules ; pas de tiret, pas de parenthèse, pas de guillemets, pas de chiffres.
 Si la photo ne contient pas de leçon lisible, réponds {"erreur":"pas_lecon"}.
-Sinon réponds : {"titre":"titre court","regles":["règle travaillée en quelques mots"],"mots":["mots de la leçon utilisés"],"texte":"la dictée"}`, image));
+Sinon réponds : {"titre":"titre court","regles":["règle travaillée en quelques mots"],"surlignes":["mots surlignés, vide s'il n'y en a pas"],"mots":["mots de la leçon utilisés"],"texte":"la dictée"}`, image));
   if (r.erreur) return { erreur: 'pas_lecon' };
   if (!r.texte || r.texte.split(' ').length < 8) return { erreur: 'pas_lecon' };
-  return { titre: propre(r.titre).slice(0, 60) || 'Ma dictée', regles: (r.regles || []).slice(0, 4).map(propre), mots: (r.mots || []).slice(0, 30).map(propre), texte: propre(r.texte) };
+  const texte = propre(r.texte), bas = texte.toLowerCase();
+  // on ne garde que les mots surlignés vraiment présents dans la dictée
+  const surlignes = (Array.isArray(r.surlignes) ? r.surlignes : []).map(propre).filter(m => m && bas.includes(m.toLowerCase())).slice(0, 20);
+  return { titre: propre(r.titre).slice(0, 60) || 'Ma dictée', regles: (r.regles || []).slice(0, 4).map(propre), surlignes, mots: (r.mots || []).slice(0, 30).map(propre), texte };
 }
 
 const DIFFICULTE = {

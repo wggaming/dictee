@@ -1,11 +1,11 @@
 /* Banque de dictées gratuites, du CP au CM2. Textes originaux écrits pour le site.
    Pour ajouter une dictée : copier une ligne { t: 'Titre', x: 'Texte.' } dans le bon niveau. */
 var NIVEAUX = [
-  { id: 'cp',  nom: 'CP',  age: '6-7 ans',  couleur: '#ff8a3d', mots: 3, vitesse: 0.78, secMot: 4,   intro: 'Des phrases courtes avec des mots simples.' },
-  { id: 'ce1', nom: 'CE1', age: '7-8 ans',  couleur: '#f6c22b', mots: 4, vitesse: 0.82, secMot: 3.2, intro: 'Le pluriel, les accords simples, les sons difficiles.' },
-  { id: 'ce2', nom: 'CE2', age: '8-9 ans',  couleur: '#38c172', mots: 5, vitesse: 0.86, secMot: 2.6, intro: 'Le présent, l\'imparfait, les accords dans le groupe nominal.' },
-  { id: 'cm1', nom: 'CM1', age: '9-10 ans', couleur: '#3d9bff', mots: 6, vitesse: 0.9,  secMot: 2.1, intro: 'Le passé composé, le passé simple, les homophones.' },
-  { id: 'cm2', nom: 'CM2', age: '10-11 ans',couleur: '#9b6bff', mots: 7, vitesse: 0.94, secMot: 1.8, intro: 'Des textes plus longs et tous les accords.' }
+  { id: 'cp',  nom: 'CP',  age: '6-7 ans',  couleur: '#ff8a3d', mots: 3, vitesse: 0.88, secMot: 4,   intro: 'Des phrases courtes avec des mots simples.' },
+  { id: 'ce1', nom: 'CE1', age: '7-8 ans',  couleur: '#f6c22b', mots: 4, vitesse: 0.9,  secMot: 3.2, intro: 'Le pluriel, les accords simples, les sons difficiles.' },
+  { id: 'ce2', nom: 'CE2', age: '8-9 ans',  couleur: '#38c172', mots: 5, vitesse: 0.93, secMot: 2.6, intro: 'Le présent, l\'imparfait, les accords dans le groupe nominal.' },
+  { id: 'cm1', nom: 'CM1', age: '9-10 ans', couleur: '#3d9bff', mots: 6, vitesse: 0.96, secMot: 2.1, intro: 'Le passé composé, le passé simple, les homophones.' },
+  { id: 'cm2', nom: 'CM2', age: '10-11 ans',couleur: '#9b6bff', mots: 7, vitesse: 1,    secMot: 1.8, intro: 'Des textes plus longs et tous les accords.' }
 ];
 
 var DICTEES = {

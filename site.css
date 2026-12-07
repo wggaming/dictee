@@ -147,3 +147,4 @@ a.achat{text-decoration:none}
 .suite-liens{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .suite-liens a{flex:1 1 140px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:14px;background:var(--soft);color:var(--ink);font-weight:700;font-size:16px;text-decoration:none}
 .suite-liens a:active{outline:2px solid var(--accent)}
+.fichier.inactif{opacity:.45;pointer-events:none}

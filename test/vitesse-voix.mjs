@@ -28,17 +28,17 @@ try {
     assert.equal(await p.locator('input[name=voixv]:checked').getAttribute('value'), 'normale');
     await p.locator('#vitesse-pret label', { hasText: 'Lente' }).click();
     await p.waitForTimeout(100);
-    assert.equal(dits.at(-1).r, Math.round(0.78 * 0.75 * 100) / 100, 'exemple lu en lent');
+    assert.equal(dits.at(-1).r, Math.round(0.88 * 0.88 * 100) / 100, 'exemple lu en lent');
     await p.screenshot({ path: `${OUT}/vitesse-pret-${nom.replace(' ', '')}.png` });
     await p.locator('#btn-go').click();
     await p.waitForTimeout(150);
-    assert.ok(dits.at(-1).r <= 0.65, 'dictée lue en lent : ' + dits.at(-1).r);
+    assert.ok(dits.at(-1).r <= 0.85, 'dictée lue en lent : ' + dits.at(-1).r);
     assert.ok(await p.locator('#vitesse-dictee input[value=lente]').isChecked(), 'réglage repris sur l\'écran de dictée');
     // changement pendant la lecture : relit à la nouvelle vitesse
     const n = dits.length;
     await p.locator('#vitesse-dictee label', { hasText: 'Rapide' }).click();
     await p.waitForTimeout(100);
-    assert.ok(dits.length > n && dits.at(-1).r > 0.8, 'relu en rapide : ' + JSON.stringify(dits.at(-1)));
+    assert.ok(dits.length > n && dits.at(-1).r > 0.95, 'relu en rapide : ' + JSON.stringify(dits.at(-1)));
     await p.screenshot({ path: `${OUT}/vitesse-dictee-${nom.replace(' ', '')}.png` });
     // mémorisé à la visite suivante
     await p.reload(); await p.waitForTimeout(200);

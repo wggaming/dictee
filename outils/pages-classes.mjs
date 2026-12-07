@@ -46,7 +46,7 @@ for (const n of ctx.N) {
   <section class="card">
     <h2>Ce que travaillent les dictées de ${n.nom}</h2>
     <ul>${NOTIONS[n.id].map(x => `<li>${e(x)}</li>`).join('')}</ul>
-    <p class="muted">Lecture ${n.vitesse < 0.85 ? 'lente' : n.vitesse < 0.92 ? 'posée' : 'normale'}, morceaux d'environ ${n.mots} mots et ${String(n.secMot).replace('.', ',')} secondes d'écriture par mot : réglé pour l'âge, modifiable avant de commencer.</p>
+    <p class="muted">Lecture ${n.vitesse < 0.85 ? 'lente' : n.vitesse < 0.92 ? 'posée' : 'normale'}, morceaux d'environ ${n.mots} mots et ${String(n.secMot).replace('.', ',')} seconde${n.secMot >= 2 ? 's' : ''} d'écriture par mot : réglé pour l'âge, modifiable avant de commencer.</p>
   </section>
   <h2 style="margin-top:26px">Les ${ctx.D[n.id].length} dictées de ${n.nom}</h2>
   <p class="muted">Textes originaux. Parents : ouvrez une dictée pour la lire vous-même, ou laissez le site la dicter.</p>

@@ -17,10 +17,10 @@
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
  *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
- *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2' }
+ *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2'|'S6' }
  *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
  *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
- *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -32,9 +32,11 @@ const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France com
   classe_ce1: { prix: '9.99', prefixe: 'C1', libelle: 'Pass classe CE1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
   classe_ce2: { prix: '9.99', prefixe: 'C2', libelle: 'Pass classe CE2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
   classe_cm1: { prix: '9.99', prefixe: 'M1', libelle: 'Pass classe CM1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
-  classe_cm2: { prix: '9.99', prefixe: 'M2', libelle: 'Pass classe CM2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' } };
+  classe_cm2: { prix: '9.99', prefixe: 'M2', libelle: 'Pass classe CM2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
+  // Pass 6e (9,99 €, Matthieu 08/12/2026) : la 6e est vendue à part ; maths, français, anglais et sciences de 6e (pas de dictée en 6e).
+  classe_6e: { prix: '9.99', prefixe: 'S6', libelle: 'Pass 6e : maths, français, anglais et sciences de 6e (code à vie)' } };
 // Site de retour par produit (si l'achat ne vient pas d'un des sites de jeux)
-const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths' };
+const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths', classe_6e: 'maths' };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
@@ -114,7 +116,7 @@ async function codeNumero(seed, i, prefixe = 'DI') {
 async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC|CP|C1|C2|M1|M2)[A-Z0-9]{10}$/.test(c)) return false;
+  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC|CP|C1|C2|M1|M2|S6)[A-Z0-9]{10}$/.test(c)) return false;
   const prefixe = c.slice(0, 2);
   const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
   if (v.some(x => x < 0)) return false;

@@ -23,6 +23,9 @@
  *   sauver   { cle, site, d?, t?, p?, tp? }      -> { ok:true }   (sauvegarde du profil et de la progression, voir sauvegarde.js des sites : d = localStorage du site, p = cookies partagés)
  *   charger  { cle, site }                      -> { ok:true, existe, site:{t,d}|null, partage:{t,d}|null }
  *   effacer  { cle }                            -> { ok:true }   (supprime la sauvegarde en ligne)
+ *   compte_mail  { cle, mail }                  -> { ok:true }   (mail du parent, facultatif : le script Google lui envoie le code du compte)
+ *   compte_oubli { mail }                       -> { ok:true }   (renvoie par mail le ou les codes liés à cette adresse ; répond ok même si rien n'est trouvé)
+ *   compte_info  { cle }                        -> { mail, prenoms }   (appelé par le script Google seulement, sans en-tête Origin)
  *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
@@ -68,6 +71,7 @@ export default {
     try { d = await req.json(); } catch (e) { return rep({ erreur: 'serveur' }, 400); }
     try {
       if (d.action === 'sauver' || d.action === 'charger' || d.action === 'effacer') return rep(await sauvegarde(env, d));
+      if (d.action === 'compte_mail' || d.action === 'compte_oubli' || d.action === 'compte_info') return rep(await compteMail(env, d, ctx, origine));
       const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
       const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
       if (d.action === 'appareil') return rep(await plafond(env, d.code, d.appareil, /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/) ? { ok: true } : { erreur: 'appareils' });
@@ -107,7 +111,7 @@ export default {
 
 /* ---------- Sauvegarde du profil et de la progression (11/12/2026) ----------
    Stockage KV CODES : s:<CODE> = cookies partagés (prénoms, enfant qui joue, classe, voix, série), s:<CODE>:<site> = localStorage du site.
-   CODE = 8 caractères (alphabet sans I, L, O, 0, 1), tiré au hasard par la page. Aucun mail, aucune adresse IP. Effacé 400 jours après la dernière écriture.
+   CODE = 8 caractères (alphabet sans I, L, O, 0, 1), tiré au hasard par la page. Aucune adresse IP ; mail du parent seulement s'il le donne (voir compteMail). Effacé 400 jours après la dernière écriture.
    Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 2 minutes. */
 const SAUVE_CLE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/;
 const SAUVE_SITES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'localhost'];
@@ -122,9 +126,13 @@ async function sauvegarde(env, d) {
   const site = SAUVE_SITES.includes(d.site) ? d.site : '';
   if (d.action === 'charger') {
     const [partage, s] = await Promise.all([kv.get('s:' + cle, 'json'), site ? kv.get('s:' + cle + ':' + site, 'json') : null]);
-    return { ok: true, existe: !!partage, partage: partage || null, site: s || null };
+    const mail = partage && partage.mail ? masquer(partage.mail) : '';
+    if (partage) delete partage.mail;
+    return { ok: true, existe: !!partage, partage: partage || null, site: s || null, mail };
   }
   if (d.action === 'effacer') {
+    const partage = await kv.get('s:' + cle, 'json');
+    if (partage && partage.mail) await lierMail(kv, partage.mail, cle, false);
     await Promise.all([kv.delete('s:' + cle)].concat(SAUVE_SITES.map(x => kv.delete('s:' + cle + ':' + x))));
     return { ok: true };
   }
@@ -139,10 +147,61 @@ async function sauvegarde(env, d) {
   if (d.p && typeof d.p === 'object') {
     const o = {};
     SAUVE_PARTAGE.forEach(k => { if (typeof d.p[k] === 'string') o[k] = d.p[k].slice(0, 600); });
-    ecritures.push(kv.put('s:' + cle, JSON.stringify({ t: t(d.tp), d: o }), { expirationTtl: SAUVE_DUREE }));
+    const avant = await kv.get('s:' + cle, 'json'); // garder le mail du parent, que la page n'envoie pas
+    ecritures.push(kv.put('s:' + cle, JSON.stringify(Object.assign({ t: t(d.tp), d: o }, avant && avant.mail ? { mail: avant.mail } : {})), { expirationTtl: SAUVE_DUREE }));
   }
   await Promise.all(ecritures);
   return { ok: true };
+}
+
+/* ---------- Mail du parent pour le compte (11/12/2026, Matthieu : « code + mail du parent facultatif ») ----------
+   Le mail est gardé dans s:<CODE> (champ mail) et dans l'index m:<empreinte du mail> = liste des codes (5 au plus), pour « code perdu ».
+   L'envoi passe par le script Google (TABLES_WEBHOOK, action compte) qui rappelle compte_info : personne ne peut lui faire écrire à une adresse non enregistrée ici.
+   Au plus 3 mails par adresse et par jour. */
+const MAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function masquer(m) { const [a, b] = String(m).split('@'); return a.slice(0, 1) + '•••@' + b; }
+async function empreinteMail(m) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wg-compte:' + m)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
+async function lierMail(kv, mail, cle, ajouter) {
+  const k = 'm:' + await empreinteMail(mail), l = (await kv.get(k, 'json')) || [];
+  const n = l.filter(x => x !== cle); if (ajouter) n.unshift(cle);
+  if (n.length) await kv.put(k, JSON.stringify(n.slice(0, 5)), { expirationTtl: SAUVE_DUREE }); else await kv.delete(k);
+}
+async function quotaMail(kv, mail) {
+  const k = 'mq:' + await empreinteMail(mail) + ':' + new Date().toISOString().slice(0, 10), n = +(await kv.get(k)) || 0;
+  if (n >= 3) return false;
+  await kv.put(k, String(n + 1), { expirationTtl: 2 * 86400 }); return true;
+}
+async function envoyerCompte(cle) {
+  await fetch(TABLES_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compte', cle }) });
+}
+async function compteMail(env, d, ctx, origine) {
+  const kv = env.CODES;
+  if (!kv) return { erreur: 'serveur' };
+  const mail = String(d.mail || '').trim().toLowerCase().slice(0, 200);
+  if (d.action === 'compte_oubli') {
+    if (!MAIL_OK.test(mail)) return { erreur: 'mail' };
+    const l = (await kv.get('m:' + await empreinteMail(mail), 'json')) || [];
+    if (l.length && await quotaMail(kv, mail)) ctx.waitUntil(Promise.all(l.slice(0, 3).map(envoyerCompte)));
+    return { ok: true };
+  }
+  const cle = String(d.cle || '');
+  if (!SAUVE_CLE.test(cle)) return { erreur: 'cle' };
+  const partage = await kv.get('s:' + cle, 'json');
+  if (d.action === 'compte_info') {
+    if (origine) return { erreur: 'serveur' }; // jamais depuis une page
+    if (!partage || !partage.mail) return { erreur: 'cle' };
+    const prenoms = String(partage.d && partage.d.wg_enfants || '').split('|').map(x => (x.split('~')[1] || '').trim()).filter(x => x && x !== 'Moi');
+    return { ok: true, mail: partage.mail, prenoms };
+  }
+  if (!partage) return { erreur: 'cle' };
+  if (!MAIL_OK.test(mail)) return { erreur: 'mail' };
+  if (!(await quotaMail(kv, mail))) return { erreur: 'limite' };
+  if (partage.mail && partage.mail !== mail) await lierMail(kv, partage.mail, cle, false);
+  partage.mail = mail;
+  await kv.put('s:' + cle, JSON.stringify(partage), { expirationTtl: SAUVE_DUREE });
+  await lierMail(kv, mail, cle, true);
+  ctx.waitUntil(envoyerCompte(cle));
+  return { ok: true, mail: masquer(mail) };
 }
 
 /* ---------- Codes d'achat : DI-XXXXX-XXXXX = n° (3 car.) + signature HMAC (7 car.) ---------- */

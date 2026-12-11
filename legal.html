@@ -32,6 +32,7 @@ nav.toc { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; font-s
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dictée">
 <script src="/ecran-accueil.js" defer></script>
+<script src="/sauvegarde.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -78,7 +79,9 @@ nav.toc { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; font-s
   <section class="card" id="confidentialite">
     <h2>Politique de confidentialité</h2>
     <h3>Ce qui reste sur l'appareil</h3>
-    <p>La lecture à voix haute utilise la voix de l'appareil. Les dictées faites, les mots marqués comme fautes, les dictées créées et le code d'accès sont enregistrés dans le navigateur (stockage local) et ne sont pas envoyés à l'éditeur.</p>
+    <p>La lecture à voix haute utilise la voix de l'appareil. Les dictées faites, les mots marqués comme fautes, les dictées créées et le code d'accès sont enregistrés dans le navigateur (stockage local).</p>
+    <h3 id="sauvegarde">Sauvegarde de la progression</h3>
+    <p>Dès qu'un prénom est saisi, le profil et la progression (prénoms, classe, étoiles, records, erreurs à réviser, réglages) sont aussi sauvegardés sur le service de l'éditeur (Cloudflare), sous un code de sauvegarde tiré au hasard, pour ne pas les perdre et pour les retrouver sur un autre appareil. Aucun nom de famille, aucune adresse mail ni adresse IP n'y est associé, et les codes d'achat n'en font pas partie. La sauvegarde est supprimée 400 jours après la dernière partie ; on peut la supprimer à tout moment avec le bouton « 💾 Sauvegarde », puis « Supprimer la sauvegarde ». Base légale : intérêt légitime (fournir le service demandé).</p>
     <h3>Les photos</h3>
     <p>Une photo de leçon ou de copie est envoyée au service de calcul Workers AI de Cloudflare, Inc. pour être lue, puis elle n'est pas conservée par l'éditeur. Ne photographiez ni visage ni nom : cachez le prénom de l'enfant s'il est écrit sur la feuille.</p>
     <h3>À l'achat</h3>
@@ -86,7 +89,7 @@ nav.toc { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; font-s
     <h3>Statistiques de visite</h3>
     <p>Le service GoatCounter compte les pages vues et les étapes du site, sans cookie et sans identifiant permettant de reconnaître un visiteur.</p>
     <h3>Prestataires</h3>
-    <p>GitHub (hébergement), Cloudflare (lecture des photos par IA), Mollie (paiement), GoatCounter (statistiques anonymes).</p>
+    <p>GitHub (hébergement), Cloudflare (lecture des photos par IA, sauvegarde de la progression), Mollie (paiement), GoatCounter (statistiques anonymes).</p>
     <h3>Vos droits</h3>
     <p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à <a class="js-mail" href="#"></a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
   </section>

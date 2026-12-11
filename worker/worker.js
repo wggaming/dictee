@@ -113,7 +113,7 @@ export default {
    Stockage KV CODES : s:<CODE> = cookies partagés (prénoms, enfant qui joue, classe, voix, série), s:<CODE>:<site> = localStorage du site.
    CODE = 8 caractères (alphabet sans I, L, O, 0, 1), tiré au hasard par la page. Aucune adresse IP ; mail du parent seulement s'il le donne (voir compteMail). Effacé 400 jours après la dernière écriture.
    Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 2 minutes. */
-const SAUVE_CLE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/;
+const SAUVE_CLE = /^[A-Z0-9]{6,12}$/; // 8 caractères tirés au hasard par la page, ou code choisi créé par l'éditeur (ex. ELEONORE)
 const SAUVE_SITES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'localhost'];
 const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom'];
 const SAUVE_DUREE = 400 * 86400;

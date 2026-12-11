@@ -43,6 +43,7 @@ const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francai
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
+const MAX_APPAREILS_HOPITAL = 150; // codes offerts à un hôpital (clé KV h:<code>), sauf « max » précisé dans la clé
 const LIMITE_GRATUIT_JOUR = 3;
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -171,6 +172,7 @@ async function verifierCode(code, seed) {
 /* ---------- Plafond d'appareils par code (KV CODES) ----------
    a:<code> = liste des appareils (au plus MAX_APPAREILS) ; r:<code> = refus au-delà du plafond (date, nombre) ;
    b:<code> = code désactivé à la main (ajouter la clé dans le KV, valeur libre).
+   h:<code> = code offert à un hôpital : plafond MAX_APPAREILS_HOPITAL (ou « max ») et expiration « fin » (refusé après cette date).
    Sans KV ou sans identifiant d'appareil (ancienne page en cache), on laisse passer. Les codes vendus avant le 02/12 partent de 0 appareil. */
 async function plafond(env, code, appareil, format) {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -178,10 +180,14 @@ async function plafond(env, code, appareil, format) {
   const kv = env.CODES, a = String(appareil || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40);
   if (!kv || !c) return true;
   if (await kv.get('b:' + c)) return false;
+  // Code « hôpital » (jeux offerts aux enfants hospitalisés, décision de Matthieu 06/12/2026) : clé h:<code> = {"etab":"…","max":150,"fin":"AAAA-MM-JJ"}
+  const h = JSON.parse(await kv.get('h:' + c) || 'null');
+  if (h && h.fin && new Date() > new Date(h.fin + 'T23:59:59Z')) return false;
+  const max = h ? (Number(h.max) || MAX_APPAREILS_HOPITAL) : MAX_APPAREILS;
   if (a.length < 8) return true;
   const liste = JSON.parse(await kv.get('a:' + c) || '[]');
   if (liste.includes(a)) return true;
-  if (liste.length < MAX_APPAREILS) { liste.push(a); await kv.put('a:' + c, JSON.stringify(liste)); return true; }
+  if (liste.length < max) { liste.push(a); await kv.put('a:' + c, JSON.stringify(liste)); return true; }
   const r = JSON.parse(await kv.get('r:' + c) || '{"n":0}');
   await kv.put('r:' + c, JSON.stringify({ n: r.n + 1, premier: r.premier || new Date().toISOString(), dernier: new Date().toISOString() }));
   return false;

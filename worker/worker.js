@@ -20,6 +20,9 @@
  *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2'|'S6' }
  *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
  *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
+ *   sauver   { cle, site, d?, t?, p?, tp? }      -> { ok:true }   (sauvegarde du profil et de la progression, voir sauvegarde.js des sites : d = localStorage du site, p = cookies partagés)
+ *   charger  { cle, site }                      -> { ok:true, existe, site:{t,d}|null, partage:{t,d}|null }
+ *   effacer  { cle }                            -> { ok:true }   (supprime la sauvegarde en ligne)
  *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
@@ -64,6 +67,7 @@ export default {
     let d;
     try { d = await req.json(); } catch (e) { return rep({ erreur: 'serveur' }, 400); }
     try {
+      if (d.action === 'sauver' || d.action === 'charger' || d.action === 'effacer') return rep(await sauvegarde(env, d));
       const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
       const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
       if (d.action === 'appareil') return rep(await plafond(env, d.code, d.appareil, /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/) ? { ok: true } : { erreur: 'appareils' });
@@ -100,6 +104,46 @@ export default {
     }
   }
 };
+
+/* ---------- Sauvegarde du profil et de la progression (11/12/2026) ----------
+   Stockage KV CODES : s:<CODE> = cookies partagés (prénoms, enfant qui joue, classe, voix, série), s:<CODE>:<site> = localStorage du site.
+   CODE = 8 caractères (alphabet sans I, L, O, 0, 1), tiré au hasard par la page. Aucun mail, aucune adresse IP. Effacé 400 jours après la dernière écriture.
+   Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 2 minutes. */
+const SAUVE_CLE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/;
+const SAUVE_SITES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'localhost'];
+const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom'];
+const SAUVE_DUREE = 400 * 86400;
+const SAUVE_MAX = 300000;
+async function sauvegarde(env, d) {
+  const kv = env.CODES;
+  if (!kv) return { erreur: 'serveur' };
+  const cle = String(d.cle || '');
+  if (!SAUVE_CLE.test(cle)) return { erreur: 'cle' };
+  const site = SAUVE_SITES.includes(d.site) ? d.site : '';
+  if (d.action === 'charger') {
+    const [partage, s] = await Promise.all([kv.get('s:' + cle, 'json'), site ? kv.get('s:' + cle + ':' + site, 'json') : null]);
+    return { ok: true, existe: !!partage, partage: partage || null, site: s || null };
+  }
+  if (d.action === 'effacer') {
+    await Promise.all([kv.delete('s:' + cle)].concat(SAUVE_SITES.map(x => kv.delete('s:' + cle + ':' + x))));
+    return { ok: true };
+  }
+  const ecritures = [], t = x => Math.min(Number(x) || Date.now(), Date.now() + 864e5);
+  if (d.d && typeof d.d === 'object' && site) {
+    const o = {};
+    Object.keys(d.d).slice(0, 2000).forEach(k => { if (typeof d.d[k] === 'string' && k.length <= 200) o[k] = d.d[k]; });
+    const v = JSON.stringify({ t: t(d.t), d: o });
+    if (v.length > SAUVE_MAX) return { erreur: 'taille' };
+    ecritures.push(kv.put('s:' + cle + ':' + site, v, { expirationTtl: SAUVE_DUREE }));
+  }
+  if (d.p && typeof d.p === 'object') {
+    const o = {};
+    SAUVE_PARTAGE.forEach(k => { if (typeof d.p[k] === 'string') o[k] = d.p[k].slice(0, 600); });
+    ecritures.push(kv.put('s:' + cle, JSON.stringify({ t: t(d.tp), d: o }), { expirationTtl: SAUVE_DUREE }));
+  }
+  await Promise.all(ecritures);
+  return { ok: true };
+}
 
 /* ---------- Codes d'achat : DI-XXXXX-XXXXX = n° (3 car.) + signature HMAC (7 car.) ---------- */
 async function hmac(seed, msg) {

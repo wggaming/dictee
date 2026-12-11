@@ -115,7 +115,7 @@ export default {
    Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 2 minutes. */
 const SAUVE_CLE = /^[A-Z0-9]{6,12}$/; // 8 caractères tirés au hasard par la page, ou code choisi créé par l'éditeur (ex. ELEONORE)
 const SAUVE_SITES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'localhost'];
-const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom'];
+const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom', 'wg_enfants_x']; // wg_enfants_x = profils supprimés (11/12)
 const SAUVE_DUREE = 400 * 86400;
 const SAUVE_MAX = 300000;
 async function sauvegarde(env, d) {
@@ -148,6 +148,14 @@ async function sauvegarde(env, d) {
     const o = {};
     SAUVE_PARTAGE.forEach(k => { if (typeof d.p[k] === 'string') o[k] = d.p[k].slice(0, 600); });
     const avant = await kv.get('s:' + cle, 'json'); // garder le mail du parent, que la page n'envoie pas
+    /* profils supprimés : on additionne (un appareil pas encore à jour ne doit pas les faire revenir), et on les retire des prénoms */
+    const ok = x => /^p[a-z0-9]{1,15}$/.test(x) && x !== 'p1';
+    const x = [...new Set([...String(avant && avant.d && avant.d.wg_enfants_x || '').split('.'), ...String(o.wg_enfants_x || '').split('.')].filter(ok))].slice(0, 20);
+    if (x.length) {
+      o.wg_enfants_x = x.join('.');
+      if (o.wg_enfants) o.wg_enfants = o.wg_enfants.split('|').filter(e => !x.includes(e.split('~')[0])).join('|');
+      if (x.includes(o.wg_enfant)) o.wg_enfant = 'p1';
+    }
     ecritures.push(kv.put('s:' + cle, JSON.stringify(Object.assign({ t: t(d.tp), d: o }, avant && avant.mail ? { mail: avant.mail } : {})), { expirationTtl: SAUVE_DUREE }));
   }
   await Promise.all(ecritures);

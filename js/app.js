@@ -18,6 +18,7 @@
     if (pousser !== false) try { history.pushState({ ecran: nom }, '', nom === 'accueil' ? '#/' : '#/' + nom); } catch (e) {}
     document.body.dataset.ecran = nom;
     garderEcranAllume(nom === 'dictee');
+    if (nom === 'accueil') majAlbum();
   }
 
   /* L'écran reste allumé pendant la dictée (y compris en pause) ; il peut se mettre en veille ailleurs. */
@@ -83,29 +84,65 @@
   }
 
   function ouvrirNiveau(id) {
-    var n = niveauParId[id]; etat.niveau = n;
+    dessinerNiveau(id);
+    track('niveau-' + id);
+    afficher('niveau');
+  }
+  /* 12/12/2026 (harmonie des jeux) : les dictées faites sont celles de l'enfant qui joue (album, js/album.js) */
+  function faitesEnfant(id) {
+    var faites = store.get('faites', {}), r = {};
+    if (!window.WGA) return faites;
+    DICTEES[id].forEach(function (d, i) { var k = id + '-' + (i + 1), e = WGA.best(k); if (e) r[k] = e >= 3 ? 0 : 1; });
+    return r;
+  }
+  function dessinerNiveau(id) {
+    var n = niveauParId[id]; etat.niveau = n; store.set('classe', id);
     $('niveau-titre').textContent = 'Dictées de ' + n.nom;
     $('niveau-intro').textContent = n.intro;
     var box = $('liste-dictees'); box.innerHTML = '';
-    var faites = store.get('faites', {});
+    var faites = faitesEnfant(id);
     // difficulté en étoiles : les plus courtes de la classe ⭐, les plus longues ⭐⭐⭐
     var tri = DICTEES[id].map(function (d) { return Lecteur.nettoyer(d.x).split(' ').length; }).slice().sort(function (a, b) { return a - b; });
     DICTEES[id].forEach(function (d, i) {
       d.id = id + '-' + (i + 1);
       var rang = tri.indexOf(Lecteur.nettoyer(d.x).split(' ').length) / Math.max(1, tri.length - 1);
       d.etoiles = rang < 0.34 ? 1 : rang < 0.67 ? 2 : 3;
-      box.appendChild(itemDictee(d, n, faites[d.id] != null ? (faites[d.id] === 0 ? '⭐ Faite sans faute' : '✓ Déjà faite') : ''));
+      box.appendChild(itemDictee(d, n, faites[d.id] != null ? (faites[d.id] === 0 ? '🐾 Sans faute' : '✓ Déjà faite') : ''));
     });
     $('btn-regles-niveau').hidden = !iaActive;
-    track('niveau-' + id);
-    afficher('niveau');
+    if (window.WGA) WGA.ligne($('btn-hasard'), lancerAlbum, n.nom);
   }
   $('btn-hasard').addEventListener('click', function () {
-    var l = DICTEES[etat.niveau.id], faites = store.get('faites', {});
+    var l = DICTEES[etat.niveau.id], faites = faitesEnfant(etat.niveau.id);
     var pas = l.filter(function (d) { return faites[d.id] == null; });
     var choix = (pas.length ? pas : l)[Math.floor(Math.random() * (pas.length || l.length))];
     track('hasard'); preparer(choix, etat.niveau);
   });
+
+  /* ---------- Qui joue ? et album (12/12/2026, mêmes enfants et autocollants que les autres jeux : js/commun.js, js/fidelite.js, js/album.js) ---------- */
+  function lancerAlbum(cls, i) { var n = niveauParId[cls], d = DICTEES[cls] && DICTEES[cls][i]; if (!n || !d) return; d.id = cls + '-' + (i + 1); preparer(d, n); }
+  function majAlbum() {
+    if (!window.WGA) return;
+    var c = niveauParId[store.get('classe', '')];
+    if (document.body.dataset.ecran === 'accueil') WGA.ligne($('niveaux'), lancerAlbum, c ? c.nom : '');
+  }
+  function majProfil() {
+    if (!window.WG) return;
+    var b = $('btn-profil'); b.hidden = false; b.textContent = '👤 ' + WG.nomProfil();
+    if (document.body.dataset.ecran === 'niveau' && etat.niveau) dessinerNiveau(etat.niveau.id); else majAlbum();
+  }
+  $('btn-profil').addEventListener('click', function () { if (window.WG) WG.profilsUI('dictee', majProfil); });
+  majProfil();
+  function dicteeAlbum() { return !!(window.WGA && etat.dictee && /^(cp|ce1|ce2|cm1|cm2)-\d+$/.test(etat.dictee.id || '') && DICTEES[etat.niveau.id] && DICTEES[etat.niveau.id].indexOf(etat.dictee) >= 0); }
+  function finAlbum(fautes, zone) {
+    if (etat.albumFait || !dicteeAlbum()) return;
+    etat.albumFait = true; $('btn-corrige').hidden = true;
+    var html = WGA.fin(etat.dictee.id, fautes);
+    if (!html) return;
+    var div = document.createElement('div'); div.className = 'album-fin'; div.innerHTML = html; zone.appendChild(div);
+    WGA.brancherFin(div, majProfil);
+  }
+  $('btn-corrige').addEventListener('click', function () { track('corrige-fini'); finAlbum(Object.keys(etat.fautes).length, $('album-fin')); });
 
   /* ---------- Préparation ---------- */
   function preparer(d, n) {
@@ -337,12 +374,13 @@ function wgVoixScore(v) {
     // avec un code : la photo de la copie se prend AVANT que l'enfant voie le texte et se corrige
     afficher(iaActive && code() ? 'fin' : 'correction');
     track('fin-' + etat.niveau.id);
-    if (window.WGSerie) WGSerie.fin($('texte-correction').parentNode); /* série de jours 🔥 (js/serie.js) */
+    if (window.WGSerie && !dicteeAlbum()) WGSerie.fin($('texte-correction').parentNode); /* série de jours 🔥 (js/serie.js) ; dictée de la banque : dans le message de l'album */
   }
   $('btn-fin-photo').addEventListener('click', function () { track('copie-ouvre-fin'); ouvrirPhoto('copie'); });
   $('btn-fin-seul').addEventListener('click', function () { track('correction-seul'); afficher('correction'); });
   function afficherCorrection() {
     var box = $('texte-correction'); box.innerHTML = '';
+    etat.albumFait = false; $('album-fin').innerHTML = ''; $('btn-corrige').hidden = !dicteeAlbum();
     etat.plan.phrases.forEach(function (p, i) {
       var span = document.createElement('span');
       var ec = document.createElement('button');
@@ -575,6 +613,7 @@ function wgVoixScore(v) {
     html += '<button class="gros secondaire" type="button" id="go-texte">📖 Voir le texte et corriger au stylo rouge</button>';
     html += '</div>';
     box.innerHTML = html;
+    finAlbum(fautes.length, box.querySelector('.note-carte'));
     $('go-texte').addEventListener('click', function () { afficher('correction'); });
     if (fautes.length) preparerAdaptee(fautes);
   }
@@ -696,6 +735,7 @@ function wgVoixScore(v) {
   if (classeDemandee && niveauParId[classeDemandee[1]] && dictDemandee && DICTEES[classeDemandee[1]][+dictDemandee[1] - 1] && !/[?&]achat=1/.test(rechercheInitiale)) { track('lien-dictee-' + classeDemandee[1] + '-' + dictDemandee[1]); preparer(DICTEES[classeDemandee[1]][+dictDemandee[1] - 1], niveauParId[classeDemandee[1]]); }
   // « Essayer avec ma leçon » depuis une page de classe : ?classe=ce1&lecon=1 ouvre directement la photo de leçon (ou l'offre si les dictées offertes sont utilisées)
   if (classeDemandee && niveauParId[classeDemandee[1]] && /[?&]lecon=1/.test(rechercheInitiale) && iaActive) { niveauPhoto = niveauParId[classeDemandee[1]]; track('lecon-depuis-page'); $('btn-lecon').click(); }
+  if (!document.body.dataset.ecran) { document.body.dataset.ecran = 'accueil'; majAlbum(); }
   window.__dictee = etat; // pour les tests
   var lt = $('lien-tables'); if (lt) lt.addEventListener('click', function () { track('clic-site-tables'); });
 })();

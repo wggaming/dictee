@@ -1,0 +1,52 @@
+/* Ma dictée : ce qu'il faut en plus pour « Qui joue ? », l'album, les autocollants et le cadeau, avec les mêmes formes que les autres jeux
+   (copie de album.css du dépôt geographie, couleurs de site.css). 12/12/2026. Chargé après site.css. */
+:root{--card:var(--surface);--on:var(--accent);--onink:var(--accent-ink);--gold:#f5a300}
+.modal .card{margin:0}
+.modal .lien,.fid-fin .lien,.fid-prenom .lien{padding:0 2px;font-size:inherit}
+.top-d{display:flex;gap:8px;align-items:center}
+.pill{background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:16px;white-space:nowrap;min-height:40px;color:var(--ink);max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+#fid-zone .fid{justify-content:center;margin:4px 0 14px}
+#album-fin .fid-fin{text-align:center;margin:12px 0 0}
+#album-fin:empty,#btn-corrige[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,15,30,.5);display:grid;place-items:center;padding:16px;overflow:auto}
+.modal .card{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:22px 20px;text-align:left;max-width:460px;width:100%;box-shadow:0 8px 0 var(--line);color:var(--ink)}
+.modal h2{font-size:26px;margin:0 0 6px}
+.modal .btn,.fid-prenom .btn{border:2px solid var(--line);background:var(--soft);border-radius:999px;font-weight:600;font-size:17px;min-height:48px;padding:0 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.1;text-align:center;color:inherit}
+.modal .btn.main{background:var(--on);color:var(--onink);border-color:var(--on)}
+.modal .btn.gold{background:var(--gold);color:#23264a;border-color:var(--gold)}
+.modal .field,.fid-prenom .field{display:block;width:100%;font:inherit;font-size:17px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 8px}
+.modal .petit{font-size:14px;color:var(--muted)}
+.modal .go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.modal .x{float:right;border:0;background:none;font-size:26px;cursor:pointer;line-height:1;padding:0 4px;color:inherit}
+.modal .profils{display:grid;gap:8px;margin:10px 0}
+.modal .profils button{justify-content:flex-start}
+/* album, autocollants, badges éclair et cadeau (js/fidelite.js) : mêmes styles que les jeux de matières (12/12/2026) */
+.fid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 0}
+.fid-b{border:2px solid var(--line);background:var(--soft);border-radius:999px;font-weight:600;font-size:15px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.fid-b.fait{color:var(--muted)}
+.fid-s{font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap;padding:0 4px}
+.chemin{list-style:none;padding:0;margin:12px 0 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}
+.chemin button{width:100%;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);background:var(--bg);font-size:24px;cursor:pointer;padding:0;filter:grayscale(.7);opacity:.75}
+.chemin .fait button{border-style:solid;border-color:var(--ok);filter:none;opacity:1}
+.chemin .colle button{border-style:solid;border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--card));filter:none;opacity:1}
+.chemin .suite button{border-style:solid;border-color:var(--on);filter:none;opacity:1;animation:fid-pulse 1.6s ease-in-out infinite}
+@keyframes fid-pulse{50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.chemin .suite button{animation:none}}
+.fid-fin{color:var(--ink)!important;font-size:16px;line-height:1.5}
+.fid-prenom{margin:10px 0 0;font-size:15px;color:var(--muted)}
+.fid-prenom span{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.fid-prenom .field{margin:0;max-width:200px;min-height:44px}
+.fid-prenom .btn{min-height:44px;padding:0 14px}
+.fid-prenom .lien{display:block;margin:4px auto 0;min-height:36px}
+#fid-album{display:inline-block;margin-top:2px;min-height:40px;font-weight:700}
+/* badges éclair et cadeau de l'album complet (js/fidelite.js, 11/12/2026) */
+.chemin li{position:relative}
+.chemin .eclair::after{content:"⚡";position:absolute;top:-6px;right:-4px;font-size:16px;line-height:1;pointer-events:none}
+.cadeau-tease{margin:8px 0 0}
+.btn.main.or{background:linear-gradient(135deg,#f7b733,#e2852b);border-color:#e2852b;color:#3b2a00}
+.modal.cadeau .card{max-width:520px;text-align:center}
+.cadeau-boite{margin:10px 0}
+.cadeau-img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:cadeau-ouvre .6s ease-out}
+@keyframes cadeau-ouvre{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cadeau-img{animation:none}}
+@media print{body.imprime-cadeau>*:not(.modal.cadeau){display:none!important}body.imprime-cadeau .modal.cadeau{position:static;background:none;padding:0;display:block}body.imprime-cadeau .modal.cadeau .card>*:not(.cadeau-boite){display:none!important}body.imprime-cadeau .modal.cadeau .card{box-shadow:none;border:0;max-width:none;padding:0}body.imprime-cadeau .cadeau-img{max-height:none;height:95vh;width:auto;margin:0 auto;box-shadow:none;border-radius:0;animation:none}}

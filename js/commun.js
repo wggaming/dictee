@@ -172,7 +172,7 @@
     var c = lireEnfants(), l = profils(), modif = false;
     l = l.filter(function (p) {
       if (p.id === 'p1' || c.some(function (e) { return e.id === p.id; })) return true;
-      var e = c.filter(function (x) { return x.nom && cleNom(x.nom) === cleNom(p.nom) && !l.some(function (y) { return y.id === x.id; }); })[0];
+      var e = c.filter(function (x) { return x.nom && x.id !== p.id && cleNom(x.nom) === cleNom(p.nom); })[0]; /* 13/12 : aussi quand l'enfant partagé est déjà dans la liste locale (sinon 2 « Éléonore ») */
       if (!e) return true;
       reprendre(p.id, e.id); if (store.get('profil', '') === p.id) store.set('profil', e.id); modif = true; return false;
     });

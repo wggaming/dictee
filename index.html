@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#3d6cff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="album.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"Mon enfant peut-il faire une dictée seul ?","acceptedAnswer":{"@type":"Answer","text":"Oui. Le site lit la dictée à voix haute, morceau par morceau, en disant la ponctuation. L'enfant peut faire pause, réécouter le dernier morceau ou reprendre la phrase. À la fin, le texte s'affiche pour qu'il se corrige."}},
@@ -37,7 +38,7 @@
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#/" data-nav="accueil">✏️ Ma <span>dictée</span></a>
-    <button class="ghost" id="btn-parents" type="button" aria-controls="parents">Parents</button>
+    <span class="top-d"><button class="pill" type="button" id="btn-profil" hidden>👤 Moi</button><button class="ghost" id="btn-parents" type="button" aria-controls="parents">Parents</button></span>
   </header>
 
   <!-- 1. Accueil : choix de la classe -->
@@ -213,6 +214,8 @@
     <p class="lead">Prends un <b style="color:var(--faute)">stylo rouge</b> 🖍️ et compare avec ta feuille, mot par mot. Corrige tes erreurs directement sur ta feuille, et <b>touche ici les mots où tu t'es trompé.</b></p>
     <div class="texte" id="texte-correction"></div>
     <p class="score" id="score"></p>
+    <button class="gros principal" type="button" id="btn-corrige" hidden>✅ J'ai fini de me corriger</button>
+    <div id="album-fin"></div>
     <div class="fin-actions">
       <button class="gros principal" type="button" id="btn-refaire">🔁 Refaire cette dictée</button>
       <button class="gros secondaire" type="button" id="btn-autre">Une autre dictée</button>
@@ -270,6 +273,9 @@
 <script src="js/lecteur.js"></script>
 <script src="js/ia.js"></script>
 <script src="js/serie.js"></script>
+<script src="js/commun.js"></script>
+<script src="js/fidelite.js"></script>
+<script src="js/album.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

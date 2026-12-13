@@ -227,7 +227,18 @@ function wgVoixScore(v) {
 }
   function voixFr() { try { var v = speechSynthesis.getVoices().filter(function (x) { return /^fr/i.test(x.lang); }); var sc = function (v) { return (/fr-FR/i.test(v.lang) ? 4 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); }; v.sort(function (a, b) { return sc(b) - sc(a); }); voix = v[0] || null; /* voix de femme par défaut */ } catch (e) {} }
   try { voixFr(); speechSynthesis.onvoiceschanged = voixFr; } catch (e) {}
-  function dire(t) { if (!son) return; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; if (voix) u.voice = voix; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
+  /* Texte envoyé à la voix (français) : les voix de synthèse lisent mal les inversions à trait d'union.
+     « fabrique-t-on » était dit « fabrique… té… on », « est-ce » « è-se » : on écrit ce qu'on doit ENTENDRE
+     (« fabrique t'on » = « fabrique-ton », « esse » = « èss »). L'écran garde l'orthographe juste. */
+  function pourVoix(t) {
+    var L = 'A-Za-zÀ-ÖØ-öø-ÿŒœ';
+    return String(t)
+      .replace(new RegExp('(^|[^' + L + '])((?:[Qq]u\')?)([Ee])st-ce(?![' + L + '])', 'g'), function (m, a, q, e) { return a + q + e + 'sse'; })
+      .replace(new RegExp('([' + L + ']+)-t-(on|il|elle|ils|elles)(?![' + L + '-])', 'g'), '$1 t\'$2')
+      .replace(new RegExp('([' + L + ']*[tdTD])-(on|il|elle|ils|elles)(?![' + L + '-])', 'g'), '$1 t\'$2')
+      .replace(new RegExp('(^|[^' + L + '])([Aa])s-tu(?![' + L + '])', 'g'), '$1$2 tu');
+  }
+  function dire(t) { if (!son) return; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(pourVoix(t)); u.lang = 'fr-FR'; if (voix) u.voice = voix; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
   function ton(seq) {
     if (!son) return;
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime;
@@ -243,6 +254,7 @@ function wgVoixScore(v) {
   function mention(n) { return n >= 18 ? 'Excellent !' : n >= 15 ? 'Très bien !' : n >= 12 ? 'Bien joué !' : n >= 8 ? 'Encore un effort !' : 'Révise et réessaie !'; }
 
   window.WG = {
+    pourVoix: pourVoix,
     store: store, droit: droit, offre: offre, modal: modal, esc: esc, track: track,
     profil: profil, profilsUI: profilsUI, data: data, save: save, poserPrenom: poserPrenom, reglage: reglage, poserCookie: poserCookie, maitre: maitre, nomProfil: function () { var n = profil().nom; return sansNom(n) ? 'Moi' : n; },
     dire: dire, son: function () { return son; }, setSon: setSon,

@@ -16,6 +16,12 @@ ok(L.morceaux('Les enfants jouent dans le jardin de la grande maison.', 4).every
 ok(L.aDire('chacune d\'elles :', true).endsWith('deux points'), 'deux points');
 ok(L.aDire('Le chat dort.', false) === 'Le chat dort.', 'sans ponctuation');
 
+// Liaisons (13/12/2026) : la voix entend « fabrique-ton », « èss », pas « fabrique té on », « è-se »
+[['Avec quoi fabrique-t-on la bouteille ?', "Avec quoi fabrique t'on la bouteille ?"], ['Est-ce que tu viens ?', 'Esse que tu viens ?'],
+ ["Qu'est-ce que c'est ?", "Qu'esse que c'est ?"], ['Y a-t-il du pain ?', "Y a t'il du pain ?"], ['Peut-on jouer ?', "Peut t'on jouer ?"],
+ ['Que prend-elle ?', "Que prend t'elle ?"], ['Où sont-ils ?', "Où sont t'ils ?"], ['As-tu faim ?', 'A tu faim ?'],
+ ['un arc-en-ciel à Saint-Denis', 'un arc-en-ciel à Saint-Denis'], ['on ajoute -t- entre deux voyelles', 'on ajoute -t- entre deux voyelles']
+].forEach(([a, b]) => ok(L.pourVoix(a) === b, a + ' → ' + L.pourVoix(a)));
 // Toutes les dictées : le découpage ne perd aucun mot et respecte la taille du niveau
 NIVEAUX.forEach(nv => DICTEES[nv.id].forEach(d => {
   const p = L.plan(d.x, { max: nv.mots });

@@ -269,7 +269,7 @@ function wgVoixScore(v) {
   function parler1(texte, vitesse, fin) {
     if (!synth) { setTimeout(fin, 1500); return; }
     var mon = ++etat.jeton, fini = false;
-    var u = new SpeechSynthesisUtterance(texte);
+    var u = new SpeechSynthesisUtterance(Lecteur.pourVoix(texte));
     u.lang = 'fr-FR'; if (voix) u.voice = voix; u.rate = vitesse;
     var terminer = function () { if (fini || mon !== etat.jeton) return; fini = true; clearTimeout(garde); fin(); };
     u.onend = terminer;

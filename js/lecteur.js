@@ -100,6 +100,18 @@
     return { phrases: ps, steps: steps };
   }
 
-  var api = { nettoyer: nettoyer, phrases: phrases, morceaux: morceaux, aDire: aDire, plan: plan };
+  /* Texte envoyé à la voix (français) : les voix de synthèse lisent mal les inversions à trait d'union.
+     « fabrique-t-on » était dit « fabrique… té… on », « est-ce » « è-se » : on écrit ce qu'on doit ENTENDRE
+     (« fabrique t'on » = « fabrique-ton », « esse » = « èss »). L'écran garde l'orthographe juste. */
+  function pourVoix(t) {
+    var L = 'A-Za-zÀ-ÖØ-öø-ÿŒœ';
+    return String(t)
+      .replace(new RegExp('(^|[^' + L + '])((?:[Qq]u\')?)([Ee])st-ce(?![' + L + '])', 'g'), function (m, a, q, e) { return a + q + e + 'sse'; })
+      .replace(new RegExp('([' + L + ']+)-t-(on|il|elle|ils|elles)(?![' + L + '-])', 'g'), '$1 t\'$2')
+      .replace(new RegExp('([' + L + ']*[tdTD])-(on|il|elle|ils|elles)(?![' + L + '-])', 'g'), '$1 t\'$2')
+      .replace(new RegExp('(^|[^' + L + '])([Aa])s-tu(?![' + L + '])', 'g'), '$1$2 tu');
+  }
+
+  var api = { nettoyer: nettoyer, phrases: phrases, morceaux: morceaux, aDire: aDire, plan: plan, pourVoix: pourVoix };
   if (typeof module !== 'undefined') module.exports = api; else root.Lecteur = api;
 })(this);

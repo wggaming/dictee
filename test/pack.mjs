@@ -6,7 +6,7 @@ import assert from 'assert';
 const srv = spawn('python3', ['-m', 'http.server', '8080'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); // sans service worker (voir parcours.mjs)
 const erreurs = []; p.on('pageerror', e => erreurs.push(String(e)));
 const envois = [];
 await p.route('**/reglages.js', async r => { const res = await r.fetch(); let t = await res.text(); t = t.replace(/IA_URL = '[^']*'/, "IA_URL = 'http://localhost:8080/ia'").replace(/PACK_NOEL = false/, 'PACK_NOEL = true'); r.fulfill({ response: res, body: t }); });

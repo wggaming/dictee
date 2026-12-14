@@ -7,7 +7,7 @@ const srv = spawn('python3', ['-m', 'http.server', '8080'], { cwd: new URL('..',
 await new Promise(r => setTimeout(r, 800));
 const OUT = process.env.SHOTS || '/tmp/shots';
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); // sans service worker : sinon reglages.js vient du cache (sw.js) au retour de paiement et le faux service IA n'est plus utilisé
 const erreurs = []; p.on('pageerror', e => erreurs.push(String(e))); p.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
 const dits = [];
 await p.exposeFunction('__dit', t => dits.push(t));
@@ -38,7 +38,7 @@ await p.goto('http://localhost:8080/');
 await p.screenshot({ path: OUT + '/1-accueil.png', fullPage: true });
 await p.click('.niv[data-niv="ce1"]');
 assert(await p.isVisible('#ecran-niveau'));
-assert.strictEqual(await p.locator('#liste-dictees .item').count(), 12) // 11 dictées + la dictée de Noël;
+assert.strictEqual(await p.locator('#liste-dictees .item').count(), 16); // 15 dictées + la dictée de Noël
 await p.screenshot({ path: OUT + '/2-niveau.png' });
 await p.locator('#liste-dictees .item').first().click();
 await p.check('#opt-attente').catch(() => {}); await p.uncheck('#opt-attente').catch(() => {});

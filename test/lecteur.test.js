@@ -22,6 +22,11 @@ ok(L.aDire('Le chat dort.', false) === 'Le chat dort.', 'sans ponctuation');
  ['Que prend-elle ?', "Que prend t'elle ?"], ['Où sont-ils ?', "Où sont t'ils ?"], ['As-tu faim ?', 'A tu faim ?'],
  ['un arc-en-ciel à Saint-Denis', 'un arc-en-ciel à Saint-Denis'], ['on ajoute -t- entre deux voyelles', 'on ajoute -t- entre deux voyelles']
 ].forEach(([a, b]) => ok(L.pourVoix(a) === b, a + ' → ' + L.pourVoix(a)));
+// « ranger » lu « rangeur » (16/12/2026) : les mots en -anger arrivent à la voix en « -angé »
+[['Il faut ranger ta chambre.', 'Il faut rangé ta chambre.'], ['Ranger, déranger, manger', 'Rangé, dérangé, mangé'],
+ ['Les dangers du boulanger', 'Les dangés du boulangé'], ['Il rangera tout à Angers.', 'Il rangera tout à Angers.']
+].forEach(([a, b]) => ok(L.pourVoix(a) === b, a + ' → ' + L.pourVoix(a)));
+NIVEAUX.forEach(nv => DICTEES[nv.id].forEach(d => ok(!/anger(?=s?(?![A-Za-zÀ-ÿ]))/.test(L.pourVoix(d.x)), '-anger lu « -angeur » : ' + d.t)));
 // Toutes les dictées : le découpage ne perd aucun mot et respecte la taille du niveau
 NIVEAUX.forEach(nv => DICTEES[nv.id].forEach(d => {
   const p = L.plan(d.x, { max: nv.mots });

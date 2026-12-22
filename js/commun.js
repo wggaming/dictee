@@ -67,29 +67,26 @@
     };
     var unJeu = '<div class="offre"><h3>' + (prod === 'geo' ? 'Carte de France complète' : 'Frise d\'histoire complète') + ' · <span class="prix">' + PRIX[prod] + '</span></h3><ul>' + listes[prod].map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
       '<button class="btn main" type="button" data-p="' + prod + '">Débloquer pour ' + PRIX[prod] + ', à vie</button></div>';
-    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span></h3><p class="petit" style="margin:0 0 4px"><b>Tous nos jeux, toutes les classes du CP au CM2</b>, pour tous les enfants de la maison.</p><ul><li>' + (prod === 'geo' ? 'La carte de France complète <b>et</b> la frise d\'histoire' : 'La frise d\'histoire <b>et</b> la carte de France complète') + '</li><li><b>Maths, français, anglais et sciences</b>, toutes les classes</li><li>Ma dictée : photos de leçon et correction de copie (6,99 € seule)</li><li>Tables Express illimité, code envoyé par mail (4,99 € seul)</li></ul><p class="petit" style="margin:6px 0 0">8 jeux, soit moins de 2,50 € par jeu. 🎁 <b>À offrir pour Noël</b> : le code s\'affiche juste après le paiement, il suffit de le recopier dans une carte.</p>' +
-      '<form id="f-pass" hidden><label class="petit">Prénom et nom<input class="field" name="nom" autocomplete="name" required minlength="3"></label><label class="petit">Adresse mail (pour le code Tables Express)<input class="field" name="mail" type="email" autocomplete="email" required></label></form>' +
-      '<button class="btn gold" type="button" data-p="pass">Prendre le Pass : ' + PRIX.pass + ', à vie</button></div>';
+    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span> à vie</h3><p class="petit" style="margin:0 0 6px"><b>Tous nos jeux, toutes les classes du CP au CM2</b> : la carte de France et la frise d\'histoire complètes, maths, français, anglais, sciences, Ma dictée et Tables Express, pour tous les enfants de la maison. 🎁 <b>À offrir pour Noël.</b></p>' +
+      '<button class="btn gold" type="button" data-p="pass">Prendre le Pass famille · <span style="white-space:nowrap">' + PRIX.pass + '</span></button></div>';
     var m = modal('<h2>' + (raison ? esc(raison) : 'Débloque ' + NOMS[prod]) + '</h2>' + lePass + unJeu +
       '<p class="petit">Paiement unique et sécurisé, sans abonnement. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions de vente</a></p>' +
+      '<label class="petit" style="display:block">Ton mail pour recevoir le reçu et le code <span style="opacity:.7">(facultatif)</span><input class="field" id="f-mail" type="email" autocomplete="email" inputmode="email"></label>' +
       '<p class="err" id="a-err" hidden></p>' +
       '<details><summary>J\'ai déjà un code</summary><input class="field" id="a-code" placeholder="GE-XXXXX-XXXXX" autocapitalize="characters" autocomplete="off"><button class="btn" type="button" id="a-ok">Valider le code</button></details>');
     var err = function (t) { var e = $('#a-err', m); e.textContent = t; e.hidden = !t; };
     m.querySelectorAll('[data-p]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var p = b.getAttribute('data-p'), extra = {};
-        if (p === 'pass') {
-          var f = $('#f-pass', m);
-          if (f.hidden) { f.hidden = false; b.textContent = 'Payer ' + PRIX.pass; f.querySelector('input').focus(); return; }
-          extra = { nom: f.nom.value.trim(), mail: f.mail.value.trim() };
-          if (extra.nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(extra.mail)) return err(MSG.donnees);
-        }
+        var p = b.getAttribute('data-p'), extra = {}, mail = $('#f-mail', m).value.trim();
+        if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err('Cette adresse mail ne semble pas valide. Corrige-la ou laisse la case vide.');
+        if (mail) { extra.mail = mail; track('recu-mail'); }
         track('clic-achat-' + p); err(''); b.disabled = true; var t = b.textContent; b.textContent = 'Ouverture du paiement…';
         appeler('acheter_jeu', Object.assign({ produit: p, page: location.pathname.replace(/index\.html$/, '') || '/' }, extra))
           .then(function (r) { store.set('paiement', r.paiement); location.href = r.url; })
           .catch(function (e) { b.disabled = false; b.textContent = t; err(msg(e)); });
       });
     });
+    m.classList.add('offre-modal');
     $('#a-ok', m).addEventListener('click', function () { saisirCode($('#a-code', m).value, m, err); });
     return m;
   }
@@ -111,7 +108,7 @@
       store.set('code', r.code); partagerCode(r.code); store.set('paiement', ''); track('achat-ok-' + r.produit);
       history.replaceState(null, '', location.pathname);
       m.querySelector('.card').innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + esc(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur une autre tablette ou un autre téléphone.</p>' +
-        (r.produit === 'PA' ? '<p>Avec le Pass, ce même code ouvre aussi <a href="https://dictee.wagramconseil.fr/">Ma dictée</a> (photos de leçon et correction). Le code <a href="https://jeux.wagramconseil.fr/">Tables Express</a> arrive par mail dans quelques minutes.</p>' : '') +
+        (r.produit === 'PA' ? '<p>Avec le Pass, ce même code ouvre aussi <a href="https://dictee.wagramconseil.fr/">Ma dictée</a> (photos de leçon et correction). Il ouvre aussi <a href="https://jeux.wagramconseil.fr/">Tables Express</a>.</p>' : '') +
         '<div class="go"><button class="btn main" type="button" onclick="location.reload()">C\'est parti !</button></div>';
     }).catch(function (e) {
       /* paiement annulé ou refusé : on le dit, on oublie ce paiement et on rouvre l'offre (avant : impasse « écris-nous ») */

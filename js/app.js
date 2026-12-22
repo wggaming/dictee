@@ -434,7 +434,7 @@ function wgVoixScore(v) {
   function code() {
     var c = store.get('code', ''); if (c) { partagerCode(c); return c; }
     try { var m = document.cookie.match(/(?:^|; )wg_codes=([^;]*)/), l = m ? decodeURIComponent(m[1]).split('.') : [];
-      var d = l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2)-/.test(x); })[0] || ''; if (d) partagerCode(d); return d; } catch (e) { return ''; }
+      var d = l.filter(function (x) { return /^(PA|CP|C1|C2|M1|M2|D[A-L])-/.test(x); })[0] || ''; if (d) partagerCode(d); return d; } catch (e) { return ''; }
   }
 
   NIVEAUX.forEach(function (n) {
@@ -671,7 +671,7 @@ function wgVoixScore(v) {
     });
     $('ok-code').addEventListener('click', function () {
       var c = $('saisie-code').value.trim().toUpperCase().replace(/\s+/g, '');
-      if (!/^(DI|PA|CP|C1|C2|M1|M2)-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-, par PA- pour le Pass famille, ou par CP-, C1-, C2-, M1-, M2- pour un Pass classe).');
+      if (!/^(DI|PA|CP|C1|C2|M1|M2|D[A-L])-?[A-Z0-9]{4,}-?[A-Z0-9]{4,}$/.test(c)) return alerteDans(div, 'Ce code ne ressemble pas à un code Ma dictée (il commence par DI-, par PA- pour le Pass famille, ou par CP-, C1-, C2-, M1-, M2- pour un Pass classe).');
       IA.appeler('code', { code: c }).then(function () { store.set('code', c); partagerCode(c); track('code-ok'); div.remove(); majPremium(); $('bloc-lecon').hidden = false; })
         .catch(function (e) { alerteDans(div, IA.message(e)); });
     });

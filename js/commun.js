@@ -6,7 +6,9 @@
 (function () {
   'use strict';
   var SERVICE = 'https://dictee-ia.wagramconseil15.workers.dev';
-  var PRIX = { geo: '4,99 €', frise: '4,99 €', pass: '19,99 €' };
+  /* Offre de Noël (22/12/2026, Matthieu) : Pass famille au prix d'un Pass classe jusqu'à la fin des vacances (reprise le lundi 4 janvier 2027). Le service de paiement applique la même date. */
+  var NOEL = Date.now() < Date.parse('2027-01-04T00:00:00+01:00');
+  var PRIX = { geo: '4,99 €', frise: '4,99 €', pass: NOEL ? '9,99 €' : '19,99 €' };
   var NOMS = { geo: 'la carte de France complète', frise: 'la frise d\'histoire complète' };
   var CONTACT = 'matthieu@wagramconseil.fr';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -67,8 +69,8 @@
     };
     var unJeu = '<div class="offre"><h3>' + (prod === 'geo' ? 'Carte de France complète' : 'Frise d\'histoire complète') + ' · <span class="prix">' + PRIX[prod] + '</span></h3><ul>' + listes[prod].map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
       '<button class="btn main" type="button" data-p="' + prod + '">Débloquer pour ' + PRIX[prod] + ', à vie</button></div>';
-    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span> à vie</h3><p class="petit" style="margin:0 0 6px"><b>Tous nos jeux, toutes les classes du CP au CM2</b> : la carte de France et la frise d\'histoire complètes, maths, français, anglais, sciences, Ma dictée et Tables Express, pour tous les enfants de la maison. 🎁 <b>À offrir pour Noël.</b></p>' +
-      '<button class="btn gold" type="button" data-p="pass">Prendre le Pass famille · <span style="white-space:nowrap">' + PRIX.pass + '</span></button></div>';
+    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span> à vie</h3><p class="petit" style="margin:0 0 6px">' + (NOEL ? '<b>Offre de Noël jusqu\'au 3 janvier : 9,99 € au lieu de 19,99 €.</b> ' : '') + '<b>Tous nos jeux, toutes les classes du CP au CM2</b> : la carte de France et la frise d\'histoire complètes, maths, français, anglais, sciences, Ma dictée et Tables Express, pour tous les enfants de la maison. 🎁 <b>À offrir pour Noël.</b></p>' +
+      '<button class="btn gold" type="button" data-p="pass">Prendre le Pass famille · <span style="white-space:nowrap">' + PRIX.pass + '</span></button><p class="petit debloque" style="margin:8px 0 0"><b>⚡ Jeux débloqués tout de suite</b>, dès ton retour sur le site après le paiement.</p></div>';
     var m = modal('<h2>' + (raison ? esc(raison) : 'Débloque ' + NOMS[prod]) + '</h2>' + lePass + unJeu +
       '<p class="petit">Paiement unique et sécurisé, sans abonnement. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions de vente</a></p>' +
       '<label class="petit" style="display:block">Ton mail pour recevoir le reçu et le code <span style="opacity:.7">(facultatif)</span><input class="field" id="f-mail" type="email" autocomplete="email" inputmode="email"></label>' +
@@ -262,6 +264,9 @@ function wgVoixScore(v) {
     confettis: confettis, shuffle: shuffle, mention: mention,
     initAchat: function (prod) {
       if (/[?&]achat=1/.test(location.search)) return retourAchat(0, prod);
+      /* Achat payé mais page fermée avant le retour (22/12/2026) : on vérifie le paiement en attente à la visite suivante et on affiche le code. */
+      var enAttente = store.get('paiement', '');
+      if (enAttente) appeler('retour', { paiement: enAttente }).then(function (r) { if (!r.attente) retourAchat(0, prod); }).catch(function (e) { if (e && e.message === 'non_paye') store.set('paiement', ''); });
       /* ?offre=pass : arrivée depuis l'écran de fin des parties gratuites d'un autre jeu (Tables Express, Ma dictée) */
       var o = location.search.match(/[?&]offre=(pass|geo|frise)/);
       if (o && prod) { history.replaceState(null, '', location.pathname + location.hash); if (!droit(o[1] === 'pass' ? 'pass' : prod)) offre(o[1] === 'pass' ? prod : o[1], o[1] === 'pass' ? 'Le Pass famille' : null, o[1] === 'pass'); }

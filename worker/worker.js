@@ -32,7 +32,7 @@
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'https://jeux.wagramconseil.fr', 'http://jeux.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 // Jeux de geographie.wagramconseil.fr (carte de France complète) et histoire.wagramconseil.fr (frise d'histoire) et Pass tous jeux : paiement et codes gérés ici aussi.
-const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '19.99', anciens: ['14.99'], prefixe: 'PA', libelle: 'Pass famille : tous les jeux, toutes les classes (dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences), codes à vie' },
+const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France complète : code à vie' }, frise: { prix: '4.99', prefixe: 'FR', libelle: 'Frise d\'histoire CM1-CM2 : code à vie' }, maths: { prix: '4.99', prefixe: 'MA', libelle: 'Maths en jeu CP-CM1, version complète : code à vie' }, francais: { prix: '4.99', prefixe: 'LF', libelle: 'Français en jeu CP-CM1, version complète : code à vie' }, anglais: { prix: '4.99', prefixe: 'AN', libelle: 'Anglais en jeu CP-CM1, version complète : code à vie' }, sciences: { prix: '4.99', prefixe: 'SC', libelle: 'Sciences en jeu CP-CM1, version complète : code à vie' }, pass: { prix: '19.99', noel: '9.99', anciens: ['14.99', '9.99'], prefixe: 'PA', libelle: 'Pass famille : tous les jeux, toutes les classes (dictée, Tables Express, géographie, histoire, maths, français, anglais, sciences), codes à vie' },
   // Pass classe (9,99 €) : maths, français, anglais et sciences d'une classe + photos de Ma dictée. Préfixe = classe (C2 prêt pour le CE2).
   classe_cp: { prix: '9.99', prefixe: 'CP', libelle: 'Pass classe CP : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
   classe_ce1: { prix: '9.99', prefixe: 'C1', libelle: 'Pass classe CE1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
@@ -43,6 +43,8 @@ const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France com
   classe_6e: { prix: '9.99', prefixe: 'S6', libelle: 'Pass 6e : maths, français, anglais et sciences de 6e (code à vie)' },
   // Pass 2 classes (16,99 €, Matthieu 22/12/2026) : les 4 matières de deux classes au choix (CP à CM2) + photos de Ma dictée. Un seul code, dont le préfixe dit la paire.
   duo: { prix: '16.99', libelle: 'Pass 2 classes : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' } };
+// Offre de Noël (22/12/2026, Matthieu) : Pass famille à 9,99 € jusqu'à la fin des vacances scolaires (reprise le 4 janvier 2027). '9.99' reste dans « anciens » pour valider ces paiements après la fin.
+const FIN_NOEL = Date.parse('2027-01-04T00:00:00+01:00');
 const DUOS = { 'CP+CE1': 'DA', 'CP+CE2': 'DB', 'CP+CM1': 'DC', 'CP+CM2': 'DE', 'CE1+CE2': 'DF', 'CE1+CM1': 'DG', 'CE1+CM2': 'DH', 'CE2+CM1': 'DJ', 'CE2+CM2': 'DK', 'CM1+CM2': 'DL' };
 const ORDRE = ['CP', 'CE1', 'CE2', 'CM1', 'CM2'];
 /* « CM1 » et « CP » -> « CP+CM1 » si ce sont deux classes différentes du CP au CM2, sinon ''. */
@@ -287,6 +289,10 @@ async function acheterJeu(env, origine, d) {
   const site = /^https?:\/\/(geographie|histoire|maths|francais|anglais|sciences)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : 'https://' + SITE_JEU[d.produit] + '.wagramconseil.fr';
   const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
   const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
+  if (jeu.noel && Date.now() < FIN_NOEL) {
+    corps.amount.value = jeu.noel; corps.metadata.offre = 'noel';
+    corps.description = 'Offre de Noël, ' + jeu.libelle;
+  }
   if (d.produit === 'duo') {
     const classes = paire(d.classes);
     if (!classes) return { erreur: 'donnees' };

@@ -62,7 +62,7 @@ await acheterJeu(env, 'https://geographie.wagramconseil.fr.pirate.example', { pr
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/?achat=1');
 assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/', nom: 'Jo', mail: 'a@b.fr' }), { erreur: 'donnees' }); // ancienne page : nom trop court
 await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/frise.html', nom: 'Jean Dupont', mail: 'jean@exemple.fr' });
-assert.strictEqual(dernier.body.amount.value, '19.99'); // Pass famille depuis le 02/12/2026
+assert.strictEqual(dernier.body.amount.value, Date.now() < Date.parse('2027-01-04T00:00:00+01:00') ? '9.99' : '19.99'); // offre de Noël jusqu'au 3 janvier
 assert.strictEqual(dernier.body.metadata.app, 'tables-express');
 assert(dernier.body.webhookUrl.startsWith('https://script.google.com/macros/s/'));
 assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'gratuit' }), { erreur: 'donnees' });
@@ -116,7 +116,9 @@ assert.deepStrictEqual(await retour(env, 'tr_DUO2'), { erreur: 'non_paye' });
 // Pass famille sans nom : mail facultatif, reçu seulement s'il est saisi (le code PA ouvre aussi Tables Express)
 reponse = { id: 'tr_n', _links: { checkout: { href: 'https://www.mollie.com/checkout/test' } } };
 await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page: '/' });
-assert.strictEqual(dernier.body.amount.value, '19.99'); assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
+assert.strictEqual(dernier.body.amount.value, Date.now() < Date.parse('2027-01-04T00:00:00+01:00') ? '9.99' : '19.99'); assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
 await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page: '/', mail: 'a@b.fr' });
 assert.strictEqual(dernier.body.metadata.recu, 'a@b.fr'); assert(!dernier.body.metadata.app && dernier.body.webhookUrl);
+reponse = { status: 'paid', amount: { value: '9.99' }, metadata: { produit: 'pass', offre: 'noel' } };
+assert((await retour(env, 'tr_NOEL')).code.startsWith('PA-'));
 console.log('OK worker', c, ge, pa);

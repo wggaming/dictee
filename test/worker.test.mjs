@@ -60,7 +60,7 @@ await acheterJeu(env, 'https://histoire.wagramconseil.fr', { produit: 'frise', p
 assert.strictEqual(dernier.body.redirectUrl, 'https://histoire.wagramconseil.fr/?achat=1');
 await acheterJeu(env, 'https://geographie.wagramconseil.fr.pirate.example', { produit: 'geo', page: '/' });
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/?achat=1');
-assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/' }), { erreur: 'donnees' });
+assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/', nom: 'Jo', mail: 'a@b.fr' }), { erreur: 'donnees' }); // ancienne page : nom trop court
 await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'pass', page: '/frise.html', nom: 'Jean Dupont', mail: 'jean@exemple.fr' });
 assert.strictEqual(dernier.body.amount.value, '19.99'); // Pass famille depuis le 02/12/2026
 assert.strictEqual(dernier.body.metadata.app, 'tables-express');
@@ -103,4 +103,20 @@ kvm.set('b:' + pa.replace(/-/g, ''), '1'); assert(!(await plafond(envKV, pa, 'ap
 assert(!(await plafond(envKV, 'XX-ABCDE-FGHJK', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/)));
 assert(await plafond(envKV, 'TE-ABCDE-FGHJK', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/));
 assert(await plafond(envKV, 'TE-0012-ABCDE', 'appareil0001', /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/));
+// Pass 2 classes 16,99 € (22/12/2026) : un seul code, préfixe = la paire de classes
+reponse = { id: 'tr_n', _links: { checkout: { href: 'https://www.mollie.com/checkout/test' } } };
+await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'duo', classes: ['CM1', 'CP'], page: '/' });
+assert.strictEqual(dernier.body.amount.value, '16.99'); assert.strictEqual(dernier.body.metadata.classes, 'CP+CM1'); assert(/^Pass CP et CM1 /.test(dernier.body.description)); assert(!dernier.body.webhookUrl);
+for (const classes of [['CP', 'CP'], ['CP'], ['CP', '6E'], 'CP+CE1', undefined]) assert.deepStrictEqual(await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'duo', classes }), { erreur: 'donnees' });
+reponse = { status: 'paid', amount: { value: '16.99' }, metadata: { produit: 'duo', classes: 'CP+CM1' } };
+const rdu = await retour(env, 'tr_DUO'); assert(rdu.code.startsWith('DC-') && rdu.produit === 'DC', JSON.stringify(rdu));
+assert.strictEqual(await verifierCode(rdu.code, 'graine-test'), 'DC');
+reponse = { status: 'paid', amount: { value: '9.99' }, metadata: { produit: 'duo', classes: 'CP+CM1' } };
+assert.deepStrictEqual(await retour(env, 'tr_DUO2'), { erreur: 'non_paye' });
+// Pass famille sans nom : mail facultatif, reçu seulement s'il est saisi (le code PA ouvre aussi Tables Express)
+reponse = { id: 'tr_n', _links: { checkout: { href: 'https://www.mollie.com/checkout/test' } } };
+await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page: '/' });
+assert.strictEqual(dernier.body.amount.value, '19.99'); assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
+await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page: '/', mail: 'a@b.fr' });
+assert.strictEqual(dernier.body.metadata.recu, 'a@b.fr'); assert(!dernier.body.metadata.app && dernier.body.webhookUrl);
 console.log('OK worker', c, ge, pa);

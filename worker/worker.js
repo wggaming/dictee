@@ -17,7 +17,7 @@
  *   acheter  {}                                -> { url, paiement }   (crée le paiement Mollie, retour sur le site avec ?achat=1)
  *   acheter_pack { nom, mail }                  -> { url, paiement }   (pack de Noël 9,99 € : même retour que acheter ; le code Tables Express part par mail)
  *   retour   { paiement }                      -> { code, pack, produit } si payé, { attente:true } si en cours, { erreur:'non_paye' } sinon
- *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2'|'S6' }
+ *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2'|'S6'|'DA'…'DL' }
  *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
  *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
  *   sauver   { cle, site, d?, t?, p?, tp? }      -> { ok:true }   (sauvegarde du profil et de la progression, voir sauvegarde.js des sites : d = localStorage du site, p = cookies partagés)
@@ -26,8 +26,8 @@
  *   compte_mail  { cle, mail }                  -> { ok:true }   (mail du parent, facultatif : le script Google lui envoie le code du compte)
  *   compte_oubli { mail }                       -> { ok:true }   (renvoie par mail le ou les codes liés à cette adresse ; répond ok même si rien n'est trouvé)
  *   compte_info  { cle }                        -> { mail, prenoms }   (appelé par le script Google seulement, sans en-tête Origin)
- *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e', page, nom?, mail? } -> { url, paiement }   (mail facultatif pour les autres produits : reçu et code par mail ; pass : nom et mail obligatoires, le code Tables Express part par mail)
- * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e'|'duo', page, classes?:['CP','CM1'], mail? } -> { url, paiement }   (mail facultatif : reçu et code par mail)
+ * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée), DA à DL = Pass 2 classes 16,99 € (voir DUOS). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const ORIGINES = ['https://dictee.wagramconseil.fr', 'http://dictee.wagramconseil.fr', 'https://geographie.wagramconseil.fr', 'http://geographie.wagramconseil.fr', 'https://histoire.wagramconseil.fr', 'http://histoire.wagramconseil.fr', 'https://maths.wagramconseil.fr', 'http://maths.wagramconseil.fr', 'https://francais.wagramconseil.fr', 'http://francais.wagramconseil.fr', 'https://anglais.wagramconseil.fr', 'http://anglais.wagramconseil.fr', 'https://sciences.wagramconseil.fr', 'http://sciences.wagramconseil.fr', 'https://jeux.wagramconseil.fr', 'http://jeux.wagramconseil.fr', 'http://localhost:8080', 'http://127.0.0.1:8080'];
@@ -40,9 +40,19 @@ const JEUX = { geo: { prix: '4.99', prefixe: 'GE', libelle: 'Carte de France com
   classe_cm1: { prix: '9.99', prefixe: 'M1', libelle: 'Pass classe CM1 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
   classe_cm2: { prix: '9.99', prefixe: 'M2', libelle: 'Pass classe CM2 : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' },
   // Pass 6e (9,99 €, Matthieu 08/12/2026) : la 6e est vendue à part ; maths, français, anglais et sciences de 6e (pas de dictée en 6e).
-  classe_6e: { prix: '9.99', prefixe: 'S6', libelle: 'Pass 6e : maths, français, anglais et sciences de 6e (code à vie)' } };
+  classe_6e: { prix: '9.99', prefixe: 'S6', libelle: 'Pass 6e : maths, français, anglais et sciences de 6e (code à vie)' },
+  // Pass 2 classes (16,99 €, Matthieu 22/12/2026) : les 4 matières de deux classes au choix (CP à CM2) + photos de Ma dictée. Un seul code, dont le préfixe dit la paire.
+  duo: { prix: '16.99', libelle: 'Pass 2 classes : maths, français, anglais, sciences et photos de Ma dictée (code à vie)' } };
+const DUOS = { 'CP+CE1': 'DA', 'CP+CE2': 'DB', 'CP+CM1': 'DC', 'CP+CM2': 'DE', 'CE1+CE2': 'DF', 'CE1+CM1': 'DG', 'CE1+CM2': 'DH', 'CE2+CM1': 'DJ', 'CE2+CM2': 'DK', 'CM1+CM2': 'DL' };
+const ORDRE = ['CP', 'CE1', 'CE2', 'CM1', 'CM2'];
+/* « CM1 » et « CP » -> « CP+CM1 » si ce sont deux classes différentes du CP au CM2, sinon ''. */
+function paire(l) {
+  if (!Array.isArray(l) || l.length !== 2) return '';
+  const p = l.map(String).sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b)).join('+');
+  return DUOS[p] ? p : '';
+}
 // Site de retour par produit (si l'achat ne vient pas d'un des sites de jeux)
-const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths', classe_6e: 'maths' };
+const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths', classe_6e: 'maths', duo: 'maths' };
 const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
@@ -78,7 +88,7 @@ export default {
       if (d.code && !prefixe) return rep({ erreur: 'code' });
       if (d.code && !(await plafond(env, d.code, d.appareil))) return rep({ erreur: 'appareils' });
       if (d.action === 'verifier') return rep(prefixe ? { ok: true, produit: prefixe } : { erreur: 'code' });
-      const codeOk = ['DI', 'PA', 'CP', 'C1', 'C2', 'M1', 'M2'].includes(prefixe); // Pass famille et Pass classe ouvrent les photos ; les codes d'un seul jeu non
+      const codeOk = ['DI', 'PA', 'CP', 'C1', 'C2', 'M1', 'M2'].concat(Object.values(DUOS)).includes(prefixe); // Pass famille et Pass classe ouvrent les photos ; les codes d'un seul jeu non
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
       if (d.action === 'acheter_jeu') return rep(await acheterJeu(env, origine, d));
@@ -227,7 +237,7 @@ async function codeNumero(seed, i, prefixe = 'DI') {
 async function verifierCode(code, seed) {
   if (!seed) return false;
   const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC|CP|C1|C2|M1|M2|S6)[A-Z0-9]{10}$/.test(c)) return false;
+  if (!/^(DI|GE|FR|PA|MA|LF|AN|SC|CP|C1|C2|M1|M2|S6|DA|DB|DC|DE|DF|DG|DH|DJ|DK|DL)[A-Z0-9]{10}$/.test(c)) return false;
   const prefixe = c.slice(0, 2);
   const v = c.slice(2, 5).split('').map(x => ALPHA.indexOf(x));
   if (v.some(x => x < 0)) return false;
@@ -277,15 +287,22 @@ async function acheterJeu(env, origine, d) {
   const site = /^https?:\/\/(geographie|histoire|maths|francais|anglais|sciences)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : 'https://' + SITE_JEU[d.produit] + '.wagramconseil.fr';
   const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
   const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
-  if (d.produit === 'pass') {
-    const nom = String(d.nom || '').trim().slice(0, 100), mail = String(d.mail || '').trim().slice(0, 200);
-    if (nom.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return { erreur: 'donnees' };
-    Object.assign(corps.metadata, { app: 'tables-express', nom, mail }); // le script Google envoie le code Tables Express par mail
+  if (d.produit === 'duo') {
+    const classes = paire(d.classes);
+    if (!classes) return { erreur: 'donnees' };
+    corps.metadata.classes = classes;
+    corps.description = 'Pass ' + classes.replace('+', ' et ') + ' : maths, français, anglais, sciences et photos de Ma dictée (code à vie)';
+  }
+  const mail = String(d.mail || '').trim().slice(0, 200), mailOk = MAIL_OK.test(mail);
+  if (d.produit === 'pass' && d.nom !== undefined) {
+    // Ancienne page restée en cache : nom et mail saisis avant le paiement, le script Google envoie alors le code Tables Express par mail.
+    const nom = String(d.nom || '').trim().slice(0, 100);
+    if (nom.length < 3 || !mailOk) return { erreur: 'donnees' };
+    Object.assign(corps.metadata, { app: 'tables-express', nom, mail });
     corps.webhookUrl = TABLES_WEBHOOK;
-  } else {
-    // Mail facultatif (Pass classe…) : le script Google envoie un reçu avec le code (décision Matthieu 05/12/2026).
-    const mail = String(d.mail || '').trim().slice(0, 200);
-    if (mail && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { corps.metadata.recu = mail; corps.webhookUrl = TABLES_WEBHOOK; }
+  } else if (mailOk) {
+    // Mail facultatif pour tous les Pass (05/12 et 22/12/2026) : le script Google envoie un reçu avec le code. Le code du Pass famille ouvre aussi Tables Express.
+    corps.metadata.recu = mail; corps.webhookUrl = TABLES_WEBHOOK;
   }
   const p = await mollie(env, 'POST', 'payments', corps);
   return { url: p._links.checkout.href, paiement: p.id };
@@ -295,11 +312,12 @@ async function retour(env, id) {
   const p = await mollie(env, 'GET', 'payments/' + id);
   const pack = !!p.metadata && p.metadata.produit === 'pack';
   const jeu = p.metadata && JEUX[p.metadata.produit];
-  if (jeu && (p.amount.value === jeu.prix || (jeu.anciens || []).includes(p.amount.value))) { // anciens : paiement créé avant un changement de prix
+  const prefixeJeu = jeu && (p.metadata.produit === 'duo' ? DUOS[p.metadata.classes] : jeu.prefixe);
+  if (prefixeJeu && (p.amount.value === jeu.prix || (jeu.anciens || []).includes(p.amount.value))) { // anciens : paiement créé avant un changement de prix
     if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
     if (p.status !== 'paid') return { erreur: 'non_paye' };
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
-    return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768, jeu.prefixe), produit: jeu.prefixe, pack: false };
+    return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768, prefixeJeu), produit: prefixeJeu, pack: false };
   }
   if (!p.metadata || !((p.metadata.produit === 'dictee' && p.amount.value === PRIX) || (pack && p.amount.value === PRIX_PACK))) return { erreur: 'non_paye' };
   if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };

@@ -43,7 +43,7 @@ h2{font-size:22px;margin:0 0 10px}
 .retour{background:none;border:0;color:var(--accent);font-weight:700;padding:8px 0;font-size:17px}
 .lien{background:none;border:0;color:var(--accent);font-weight:700;padding:10px 6px;font-size:16px}
 .fichier{position:relative;overflow:hidden;cursor:pointer}
-.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.fichier input{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;cursor:pointer}
 
 /* Prêt */
 .pret{text-align:center}
@@ -69,7 +69,7 @@ h2{font-size:22px;margin:0 0 10px}
 .barre{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;margin:12px 0}
 .barre span{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
 .consigne{color:var(--muted);min-height:2.6em;margin:6px 0 10px;font-size:19px}
-.play{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:6px auto 22px;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .08s}
+.play{width:min(62vw,250px);height:min(62vw,250px);border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:6px auto 22px;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .08s}
 .play span{font-size:min(22vw,92px);line-height:1}
 .play small{font-size:20px;font-weight:800;margin-top:4px}
 .play:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.18)}

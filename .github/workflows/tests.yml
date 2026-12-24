@@ -25,6 +25,7 @@ jobs:
       - name: Tests du site
         run: |
           ko=0
+          export PW=playwright
           for t in textes.test.js lecteur.test.js worker.test.mjs pack.mjs page-classe.mjs fin-jeux.mjs; do
             echo "::group::$t"; node test/$t || { ko=1; echo "::error::test/$t"; }; echo "::endgroup::"
           done

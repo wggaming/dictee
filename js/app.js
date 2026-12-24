@@ -19,6 +19,13 @@
     document.body.dataset.ecran = nom;
     garderEcranAllume(nom === 'dictee');
     if (nom === 'accueil') majAlbum();
+    textes(nom !== 'accueil' && etat.niveau ? etat.niveau.id : '');
+  }
+  /* 24/12 (Matthieu : « affiche les informations propres à chaque classe sélectionnée ») : data-cl = texte de ces classes seulement,
+     data-toutes = affiché tant qu'aucune classe n'est choisie, data-seul = affiché seulement quand une classe est choisie. */
+  function textes(id) {
+    document.querySelectorAll('[data-cl]').forEach(function (e) { e.hidden = id ? e.getAttribute('data-cl').split(' ').indexOf(id) < 0 : e.hasAttribute('data-seul'); });
+    document.querySelectorAll('[data-toutes]').forEach(function (e) { e.hidden = !!id; });
   }
 
   /* L'écran reste allumé pendant la dictée (y compris en pause) ; il peut se mettre en veille ailleurs. */

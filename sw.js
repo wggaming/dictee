@@ -1,7 +1,7 @@
 /* Hors connexion : garde les jeux en cache pour jouer sans réseau (train, voiture, appli sur l'écran d'accueil).
-   Pages et scripts : réseau d'abord (toujours la dernière version), cache si pas de réseau. Polices : cache d'abord.
+   Pages et scripts : réseau d'abord (toujours la dernière version), cache si pas de réseau.
    Ne touche ni aux statistiques (stats.js, GoatCounter), ni au paiement ni aux codes (autres domaines, requêtes POST). */
-var CACHE = 'dictee-v11';
+var CACHE = 'dictee-v12';
 var BASE = ["/", "/sauvegarde.js", "/bilan.html", "/js/bilan.js", "/dictee-ce1.html", "/dictee-ce2.html", "/dictee-cm1.html", "/dictee-cm2.html", "/dictee-cp.html", "/dictee-de-noel.html", "/index.html", "/legal.html", "/meilleurs-sites-dictee-en-ligne.html", "/ecran-accueil.js", "/js/app.js", "/js/commun.js", "/js/fidelite.js", "/js/album.js", "/album.css", "/js/dictees.js", "/js/ia.js", "/js/lecteur.js", "/js/regles.js", "/js/serie.js", "/reglages.js", "/site.css", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png"];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -27,10 +27,6 @@ self.addEventListener('fetch', function (e) {
       return caches.match(r, { ignoreSearch: true }).then(function (m) {
         return m || (r.mode === 'navigate' ? caches.match('/') : Response.error());
       });
-    }));
-  } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.match(r).then(function (m) {
-      return m || fetch(r).then(function (res) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(r, copy); }); return res; });
     }));
   }
 });

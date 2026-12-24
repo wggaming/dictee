@@ -40,7 +40,7 @@ for (const width of [390, 768]) {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement horizontal');
   await p.screenshot({ path: `${OUT}/fin-jeux-${width}.png`, fullPage: true });
   await p.locator('#suite-jeux').screenshot({ path: `${OUT}/fin-jeux-bloc-${width}.png` });
-  await p.route('https://*.wagramconseil.fr/**', r => r.fulfill({ body: 'ok' }));
+  await p.route('https://*.wagramconseil.fr/**', r => r.fulfill({ body: '' }));
   await p.click('#suite-maths');
   await p.waitForURL(/maths-ce1\.html/);
   // fin anticipée (CM2) : même bloc avec la classe de la dictée

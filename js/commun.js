@@ -47,7 +47,7 @@
       .then(function (r) { return r.json(); }, function () { throw new Error('reseau'); })
       .then(function (d) { if (d && d.erreur === 'appareils') track('code-plafond'); if (!d || d.erreur) throw new Error(d && d.erreur || 'serveur'); return d; });
   }
-  var MSG = { appareils: 'Ce code est déjà utilisé sur 3 appareils, le maximum prévu. Si c\'est une erreur, écris à matthieu@wagramconseil.fr.', reseau: 'Pas de connexion. Réessaie dans un instant.', code: 'Ce code n\'est pas reconnu. Vérifie les lettres (O et 0, I et 1 n\'existent pas).', donnees: 'Indique ton prénom, ton nom et une adresse mail valide.', serveur: 'Le service ne répond pas. Réessaie dans une minute.' };
+  var MSG = { appareils: 'Ce code est déjà utilisé sur 3 appareils, le maximum prévu. Si c\'est une erreur, écrivez à matthieu@wagramconseil.fr.', reseau: 'Pas de connexion. Réessayez dans un instant.', code: 'Ce code n\'est pas reconnu. Vérifiez les lettres (O et 0, I et 1 n\'existent pas).', donnees: 'Indiquez votre prénom, votre nom et une adresse mail valide.', serveur: 'Le service ne répond pas. Réessayez dans une minute.' };
   function msg(e) { return MSG[e && e.message] || MSG.serveur; }
 
   /* ---------- fenêtres ---------- */
@@ -69,18 +69,18 @@
     };
     var unJeu = '<div class="offre"><h3>' + (prod === 'geo' ? 'Carte de France complète' : 'Frise d\'histoire complète') + ' · <span class="prix">' + PRIX[prod] + '</span></h3><ul>' + listes[prod].map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
       '<button class="btn main" type="button" data-p="' + prod + '">Débloquer pour ' + PRIX[prod] + ', à vie</button></div>';
-    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span> à vie</h3><p class="petit" style="margin:0 0 6px">' + (NOEL ? '<b>Offre de Noël jusqu\'au 3 janvier : 9,99 € au lieu de 19,99 €.</b> ' : '') + '<b>Tous nos jeux, toutes les classes du CP au CM2</b> : la carte de France et la frise d\'histoire complètes, maths, français, anglais, sciences, Ma dictée et Tables Express, pour tous les enfants de la maison. 🎁 <b>À offrir pour Noël.</b></p>' +
-      '<button class="btn gold" type="button" data-p="pass">Prendre le Pass famille · <span style="white-space:nowrap">' + PRIX.pass + '</span></button><p class="petit debloque" style="margin:8px 0 0"><b>⚡ Jeux débloqués tout de suite</b>, dès ton retour sur le site après le paiement.</p></div>';
-    var m = modal('<h2>' + (raison ? esc(raison) : 'Débloque ' + NOMS[prod]) + '</h2>' + lePass + unJeu +
+    var lePass = '<div class="offre pass"><h3>Pass famille · <span class="prix">' + PRIX.pass + '</span> à vie</h3>' + '<ul class="pass-liste"><li><b>8 jeux</b> : maths, français, anglais, sciences, dictée, géographie, histoire et tables.</li><li><b>Toutes les classes</b> du CP au CM2, pour tous vos enfants.</li><li><b>Un suivi pour vous</b> : <a href="https://jeux.wagramconseil.fr/parents.html?src=offre" target="_blank" rel="noopener">ce qui est acquis, ce qui reste à revoir</a>.</li></ul>' + '<p class="petit" style="margin:0 0 6px">' + (NOEL ? '<b>Offre de Noël</b> : 9,99 € jusqu\'au 3 janvier, 19,99 € ensuite.' : 'Un seul paiement, sans abonnement.') + '</p>' +
+      '<button class="btn gold" type="button" data-p="pass">Débloquer tous les jeux · <span style="white-space:nowrap">' + PRIX.pass + '</span></button><p class="petit debloque" style="margin:8px 0 0"><b>⚡ Jeux débloqués tout de suite</b>, dès votre retour sur le site après le paiement.</p></div>';
+    var m = modal('<h2>' + (raison ? esc(raison) : 'Débloquez ' + NOMS[prod]) + '</h2>' + lePass + unJeu +
       '<p class="petit">Paiement unique et sécurisé, sans abonnement. Le code s\'affiche juste après le paiement. <a href="legal.html#cgv">Conditions de vente</a></p>' +
-      '<label class="petit" style="display:block">Ton mail pour recevoir le reçu et le code <span style="opacity:.7">(facultatif)</span><input class="field" id="f-mail" type="email" autocomplete="email" inputmode="email"></label>' +
+      '<label class="petit" style="display:block">Votre mail pour recevoir le reçu et le code <span style="opacity:.7">(facultatif)</span><input class="field" id="f-mail" type="email" autocomplete="email" inputmode="email"></label>' +
       '<p class="err" id="a-err" hidden></p>' +
       '<details><summary>J\'ai déjà un code</summary><input class="field" id="a-code" placeholder="GE-XXXXX-XXXXX" autocapitalize="characters" autocomplete="off"><button class="btn" type="button" id="a-ok">Valider le code</button></details>');
     var err = function (t) { var e = $('#a-err', m); e.textContent = t; e.hidden = !t; };
     m.querySelectorAll('[data-p]').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = b.getAttribute('data-p'), extra = {}, mail = $('#f-mail', m).value.trim();
-        if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err('Cette adresse mail ne semble pas valide. Corrige-la ou laisse la case vide.');
+        if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err('Cette adresse mail ne semble pas valide. Corrigez-la ou laissez la case vide.');
         if (mail) { extra.mail = mail; track('recu-mail'); }
         track('clic-achat-' + p); err(''); b.disabled = true; var t = b.textContent; b.textContent = 'Ouverture du paiement…';
         appeler('acheter_jeu', Object.assign({ produit: p, page: location.pathname.replace(/index\.html$/, '') || '/' }, extra))
@@ -106,16 +106,16 @@
     if (!id) return;
     var m = $('.modal') || modal('<h2>Merci !</h2><p id="r-txt">Je vérifie le paiement…</p>');
     appeler('retour', { paiement: id }).then(function (r) {
-      if (r.attente) { if (essai < 8) return setTimeout(function () { retourAchat(essai + 1, prod); }, 4000); track('achat-attente-longue'); $('#r-txt', m).textContent = 'Le paiement est encore en cours. Recharge la page dans une minute.'; return; }
+      if (r.attente) { if (essai < 8) return setTimeout(function () { retourAchat(essai + 1, prod); }, 4000); track('achat-attente-longue'); $('#r-txt', m).textContent = 'Le paiement est encore en cours. Rechargez la page dans une minute.'; return; }
       store.set('code', r.code); partagerCode(r.code); store.set('paiement', ''); track('achat-ok-' + r.produit);
       history.replaceState(null, '', location.pathname);
-      m.querySelector('.card').innerHTML = '<h2>Merci ! Voici ton code ⭐</h2><p class="code-achat">' + esc(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Note-le</b> pour l\'utiliser sur une autre tablette ou un autre téléphone.</p>' +
+      m.querySelector('.card').innerHTML = '<h2>Merci ! Voici votre code ⭐</h2><p class="code-achat">' + esc(r.code) + '</p><p>Il est déjà enregistré sur cet appareil. <b>Notez-le</b> pour l\'utiliser sur une autre tablette ou un autre téléphone.</p>' +
         (r.produit === 'PA' ? '<p>Avec le Pass, ce même code ouvre aussi <a href="https://dictee.wagramconseil.fr/">Ma dictée</a> (photos de leçon et correction). Il ouvre aussi <a href="https://jeux.wagramconseil.fr/">Tables Express</a>.</p>' : '') +
         '<div class="go"><button class="btn main" type="button" onclick="location.reload()">C\'est parti !</button></div>';
     }).catch(function (e) {
       /* paiement annulé ou refusé : on le dit, on oublie ce paiement et on rouvre l'offre (avant : impasse « écris-nous ») */
-      if (e && e.message === 'non_paye') { store.set('paiement', ''); history.replaceState(null, '', location.pathname + location.hash); track('achat-echec'); if (!prod) return $('#r-txt', m).textContent = 'Le paiement n\'est pas allé au bout : rien n\'a été débité. Tu peux réessayer quand tu veux.'; m.close(); offre(prod, 'Le paiement n\'est pas allé au bout : rien n\'a été débité', false); return; }
-      $('#r-txt', m).innerHTML = 'Je n\'arrive pas à vérifier le paiement. Écris à <a href="mailto:' + CONTACT + '">' + CONTACT + '</a> : tu recevras ton code.';
+      if (e && e.message === 'non_paye') { store.set('paiement', ''); history.replaceState(null, '', location.pathname + location.hash); track('achat-echec'); if (!prod) return $('#r-txt', m).textContent = 'Le paiement n\'est pas allé au bout : rien n\'a été débité. Vous pouvez réessayer quand vous voulez.'; m.close(); offre(prod, 'Le paiement n\'est pas allé au bout : rien n\'a été débité', false); return; }
+      $('#r-txt', m).innerHTML = 'Je n\'arrive pas à vérifier le paiement. Écrivez à <a href="mailto:' + CONTACT + '">' + CONTACT + '</a> : vous recevrez votre code.';
     });
   }
 

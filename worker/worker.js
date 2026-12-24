@@ -59,6 +59,7 @@ const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
 const LIMITE_CODE_JOUR = 15;
 const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
 const LIMITE_GRATUIT_JOUR = 3;
+const MAX_ESSAIS = 40; // codes de compte inconnus par adresse IP et par jour (une classe entière qui crée ses comptes passe)
 const LONGUEUR = { CP: '15 à 25', CE1: '25 à 40', CE2: '35 à 55', CM1: '50 à 70', CM2: '60 à 90' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PRIX = '6.99';
@@ -82,14 +83,21 @@ export default {
     let d;
     try { d = await req.json(); } catch (e) { return rep({ erreur: 'serveur' }, 400); }
     try {
-      if (d.action === 'sauver' || d.action === 'charger' || d.action === 'effacer') return rep(await sauvegarde(env, d));
-      if (d.action === 'compte_mail' || d.action === 'compte_oubli' || d.action === 'compte_info') return rep(await compteMail(env, d, ctx, origine));
+      if (['sauver', 'charger', 'effacer', 'compte_mail', 'compte_oubli', 'compte_info'].includes(d.action)) {
+        /* 24/12/2026 : un code de compte ne se devine pas à force d'essais. Seuls les codes inconnus sont comptés, par adresse IP et par jour (compteur en cache, rien de gardé) ;
+           au-delà, on ne répond plus aux demandes qui diraient si un code existe. Enregistrer sa progression reste toujours possible. */
+        const essais = 'essai:' + (req.headers.get('CF-Connecting-IP') || 'x'), devine = d.action !== 'sauver' && d.action !== 'compte_info';
+        if (devine && await compteur(essais) >= MAX_ESSAIS) return rep({ erreur: 'limite' });
+        const r = await (/^compte_/.test(d.action) ? compteMail(env, d, ctx, origine) : sauvegarde(env, d));
+        if (devine && (r.existe === false || r.erreur === 'cle')) await compteur(essais, true);
+        return rep(r);
+      }
       const niveau = LONGUEUR[d.niveau] ? d.niveau : 'CE2';
       const prefixe = d.code ? await verifierCode(d.code, env.SEED) : false;
       if (d.action === 'appareil') return rep(await plafond(env, d.code, d.appareil, /^(TE|PA)[A-Z0-9]{10}$|^TE\d{4}[A-Z0-9]{5}$/) ? { ok: true } : { erreur: 'appareils' });
       if (d.code && !prefixe) return rep({ erreur: 'code' });
       if (d.code && !(await plafond(env, d.code, d.appareil))) return rep({ erreur: 'appareils' });
-      if (d.action === 'verifier') return rep(prefixe ? { ok: true, produit: prefixe } : { erreur: 'code' });
+      if (d.action === 'verifier') return rep(prefixe ? Object.assign({ ok: true, produit: prefixe }, prefixe === 'PA' ? { six: await sixGardee(env, d.code) } : {}) : { erreur: 'code' });
       const codeOk = ['DI', 'PA', 'CP', 'C1', 'C2', 'M1', 'M2'].concat(Object.values(DUOS)).includes(prefixe); // Pass famille et Pass classe ouvrent les photos ; les codes d'un seul jeu non
       if (d.code && !codeOk) return rep({ erreur: 'code' });
       if (d.action === 'code') return rep({ ok: true });
@@ -124,10 +132,10 @@ export default {
 /* ---------- Sauvegarde du profil et de la progression (11/12/2026) ----------
    Stockage KV CODES : s:<CODE> = cookies partagés (prénoms, enfant qui joue, classe, voix, série), s:<CODE>:<site> = localStorage du site.
    CODE = 8 caractères (alphabet sans I, L, O, 0, 1), tiré au hasard par la page. Aucune adresse IP ; mail du parent seulement s'il le donne (voir compteMail). Effacé 400 jours après la dernière écriture.
-   Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 2 minutes. */
-const SAUVE_CLE = /^[A-Z0-9]{6,12}$/; // 8 caractères tirés au hasard par la page, ou code choisi créé par l'éditeur (ex. ELEONORE)
+   Les codes d'achat n'y sont jamais (la page les retire). Plan gratuit KV : 1 000 écritures par jour ; la page n'écrit qu'en cas de changement, au plus toutes les 10 minutes et en quittant la page. */
+const SAUVE_CLE = /^[A-Z0-9]{6,12}$/; // 8 caractères tirés au hasard par la page, ou code choisi créé par l'éditeur
 const SAUVE_SITES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'localhost'];
-const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom', 'wg_enfants_x']; // wg_enfants_x = profils supprimés (11/12)
+const SAUVE_PARTAGE = ['wg_enfants', 'wg_enfant', 'wg_classe', 'wg_maitre', 'wg_serie', 'wg_sans_prenom', 'wg_enfants_x', 'wg_hors_stats']; // wg_enfants_x = profils supprimés (11/12) ; wg_hors_stats = appareils de l'éditeur, non comptés (24/12)
 const SAUVE_DUREE = 400 * 86400;
 const SAUVE_MAX = 300000;
 async function sauvegarde(env, d) {
@@ -144,7 +152,8 @@ async function sauvegarde(env, d) {
   }
   if (d.action === 'effacer') {
     const partage = await kv.get('s:' + cle, 'json');
-    if (partage && partage.mail) await lierMail(kv, partage.mail, cle, false);
+    if (!partage) return { ok: true, existe: false };
+    if (partage.mail) await lierMail(kv, partage.mail, cle, false);
     await Promise.all([kv.delete('s:' + cle)].concat(SAUVE_SITES.map(x => kv.delete('s:' + cle + ':' + x))));
     return { ok: true };
   }
@@ -313,6 +322,13 @@ async function acheterJeu(env, origine, d) {
   const p = await mollie(env, 'POST', 'payments', corps);
   return { url: p._links.checkout.href, paiement: p.id };
 }
+/* La 6e et le Pass famille (24/12/2026) : acheté avant le 1er janvier 2027 (heure de Paris), il l'ouvre à vie ; après, non.
+   Un code ne porte pas de date : on note donc seulement les codes achetés APRÈS (clé n6:<code>). Tout code sans note garde la 6e. */
+const FIN_6E = Date.parse('2027-01-01T00:00:00+01:00');
+async function sixGardee(env, code) {
+  if (Date.now() < FIN_6E || !env.CODES) return true;
+  return !(await env.CODES.get('n6:' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')));
+}
 async function retour(env, id) {
   if (!/^tr_[A-Za-z0-9]+$/.test(id)) return { erreur: 'non_paye' };
   const p = await mollie(env, 'GET', 'payments/' + id);
@@ -323,7 +339,12 @@ async function retour(env, id) {
     if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };
     if (p.status !== 'paid') return { erreur: 'non_paye' };
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)));
-    return { code: await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768, prefixeJeu), produit: prefixeJeu, pack: false };
+    const code = await codeNumero(env.SEED, ((h[0] << 8) | h[1]) % 32768, prefixeJeu), r = { code, produit: prefixeJeu, pack: false };
+    if (prefixeJeu === 'PA') {
+      r.six = !(Date.parse(p.createdAt) >= FIN_6E);
+      if (!r.six && env.CODES && await sixGardee(env, code)) await env.CODES.put('n6:' + code.replace(/-/g, ''), '1');
+    }
+    return r;
   }
   if (!p.metadata || !((p.metadata.produit === 'dictee' && p.amount.value === PRIX) || (pack && p.amount.value === PRIX_PACK))) return { erreur: 'non_paye' };
   if (p.status === 'open' || p.status === 'pending' || p.status === 'authorized') return { attente: true };

@@ -232,12 +232,14 @@ function wgVoixScore(v) {
     var pref = ['fr-FR', 'fr_FR'];
     vs.sort(function (a, b) {
       // voix de femme par défaut (demande des parents) : noms féminins connus devant, masculins derrière
-      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : 0) + (/google|amélie|amelie|audrey|marie|denise|hortense/i.test(v.name) ? 2 : 0) + (/natural|neural|premium|enhanced|online|amélioré|qualité supérieure/i.test(v.name) ? 6 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); };
+      var s = function (v) { return (pref.indexOf(v.lang) >= 0 ? 4 : 0) + (v.localService ? 1 : navigator.onLine === false ? -100 : 0) + (/google|amélie|amelie|audrey|marie|denise|hortense/i.test(v.name) ? 2 : 0) + (/natural|neural|premium|enhanced|online|amélioré|qualité supérieure/i.test(v.name) ? 6 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); };
       return s(b) - s(a);
     });
     voix = vs[0] || null;
   }
-  if (synth) { choisirVoix(); if (synth.addEventListener) synth.addEventListener('voiceschanged', choisirVoix); else synth.onvoiceschanged = choisirVoix; }
+  if (synth) { choisirVoix(); if (synth.addEventListener) synth.addEventListener('voiceschanged', choisirVoix); else synth.onvoiceschanged = choisirVoix;
+    /* sans réseau, une voix en ligne (Google sur ordinateur) resterait muette : on prend une voix de l'appareil */
+    window.addEventListener('offline', choisirVoix); window.addEventListener('online', choisirVoix); }
   function verifierVoix() {
     var a = $('alerte-voix');
     if (!synth || !window.SpeechSynthesisUtterance) { a.hidden = false; a.textContent = 'Ce navigateur ne sait pas lire à voix haute. Essaie avec Chrome, Safari ou Edge.'; return; }

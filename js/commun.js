@@ -224,8 +224,10 @@ function wgVoixScore(v) {
   if (h && !f) return g === 'h' ? 10 : -10;
   return 0;
 }
-  function voixFr() { try { var v = speechSynthesis.getVoices().filter(function (x) { return /^fr/i.test(x.lang); }); var sc = function (v) { return (/fr-FR/i.test(v.lang) ? 4 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); }; v.sort(function (a, b) { return sc(b) - sc(a); }); voix = v[0] || null; /* voix de femme par défaut */ } catch (e) {} }
+  function voixFr() { try { var v = speechSynthesis.getVoices().filter(function (x) { return /^fr/i.test(x.lang); }); var sc = function (v) { return (/fr-FR/i.test(v.lang) ? 4 : 0) + (/amélie|amelie|audrey|aurélie|aurelie|marie|julie|hortense|denise|eloise|éloïse|vivienne|brigitte|celeste|coralie|jacqueline|josephine|yvette|virginie|google français|female|femme/i.test(v.name) ? 3 : 0) - (/thomas|daniel|jacques|nicolas|\bpaul\b|henri|alain|claude|jérôme|jerome|maurice|\byves\b|rémy|remy|\bmale\b|homme/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : navigator.onLine === false ? -100 : 0) + (typeof wgVoixScore === 'function' ? wgVoixScore(v) : 0); }; v.sort(function (a, b) { return sc(b) - sc(a); }); voix = v[0] || null; /* voix de femme par défaut */ } catch (e) {} }
   try { voixFr(); speechSynthesis.onvoiceschanged = voixFr; } catch (e) {}
+  /* sans réseau, une voix en ligne (Google sur ordinateur) resterait muette : on prend une voix de l'appareil */
+  window.addEventListener('offline', voixFr); window.addEventListener('online', voixFr);
   /* Texte envoyé à la voix (français) : les voix de synthèse lisent mal les inversions à trait d'union.
      « fabrique-t-on » était dit « fabrique… té… on », « est-ce » « è-se » : on écrit ce qu'on doit ENTENDRE
      (« fabrique t'on » = « fabrique-ton », « esse » = « èss »). L'écran garde l'orthographe juste. */

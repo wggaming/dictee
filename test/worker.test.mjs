@@ -1,8 +1,8 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
 // le Worker n'exporte que son gestionnaire : on charge le fichier en exposant ses fonctions internes
-const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond };';
-const { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const src = readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8') + '\nexport { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond, sauvegarde, compteur, sixGardee };';
+const { comparer, codeNumero, verifierCode, retour, acheterPack, acheterJeu, plafond, sauvegarde, compteur, sixGardee, default: service } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const f = comparer('Les enfants ont planté des graines dans le jardin.', 'Les enfant on planter des graine dans le jardin');
 assert.deepStrictEqual(f, [{ attendu: 'enfants', ecrit: 'enfant' }, { attendu: 'ont', ecrit: 'on' }, { attendu: 'planté', ecrit: 'planter' }, { attendu: 'graines', ecrit: 'graine' }]);
 assert.deepStrictEqual(comparer('Le chat dort.', 'Le chat dort'), []);
@@ -121,4 +121,25 @@ await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page:
 assert.strictEqual(dernier.body.metadata.recu, 'a@b.fr'); assert(!dernier.body.metadata.app && dernier.body.webhookUrl);
 reponse = { status: 'paid', amount: { value: '9.99' }, metadata: { produit: 'pass', offre: 'noel' } };
 assert((await retour(env, 'tr_NOEL')).code.startsWith('PA-'));
+// 6e : un Pass famille acheté avant le 1er janvier 2027 la garde à vie, un Pass acheté après ne l'ouvre pas (24/12/2026)
+{
+  const kv = new Map(), e2 = { ...env, CODES: { get: async (k, t) => kv.has(k) ? (t === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } }, vrai = Date.now;
+  const paye = createdAt => ({ status: 'paid', createdAt, amount: { value: '9.99' }, metadata: { produit: 'pass', offre: 'noel' } });
+  try {
+    Date.now = () => Date.parse('2027-01-02T10:00:00+01:00');
+    reponse = paye('2026-12-31T22:30:00+00:00'); const av = await retour(e2, 'tr_AVANT'); assert.strictEqual(av.six, true); assert(await sixGardee(e2, av.code));
+    reponse = paye('2026-12-31T23:30:00+00:00'); const ap2 = await retour(e2, 'tr_APRES'); assert.strictEqual(ap2.six, false); assert(!(await sixGardee(e2, ap2.code)));
+    assert(await sixGardee(e2, pa), 'un ancien code sans note garde la 6e');
+    // codes de compte : au-delà de 40 codes inconnus par adresse et par jour, plus de réponse ; un compte qui existe ne compte pas, enregistrer reste possible
+    const cache = new Map(); globalThis.caches = { default: { match: async u => cache.has(u) ? new Response(cache.get(u)) : undefined, put: async (u, r) => { cache.set(u, await r.text()); } } };
+    const appel = async (d, ip = '1.1.1.1') => (await service.fetch(new Request('https://x.test/', { method: 'POST', headers: { 'CF-Connecting-IP': ip }, body: JSON.stringify(d) }), e2, { waitUntil() {} })).json();
+    await appel({ action: 'sauver', cle: 'ABCD2345', site: 'maths', d: { a: '1' }, p: { wg_classe: 'CP', wg_hors_stats: '1' } });
+    for (let i = 0; i < 60; i++) assert.strictEqual((await appel({ action: 'charger', cle: 'ABCD2345', site: 'maths' })).existe, true);
+    assert.strictEqual((await appel({ action: 'charger', cle: 'ABCD2345' })).partage.d.wg_hors_stats, '1');
+    for (let i = 0; i < 40; i++) assert.strictEqual((await appel({ action: i % 2 ? 'charger' : 'effacer', cle: 'INCONNU' + (i % 9) })).existe, false);
+    for (const action of ['charger', 'effacer', 'compte_mail']) assert.strictEqual((await appel({ action, cle: 'ABCD2345', mail: 'a@b.fr' })).erreur, 'limite', action);
+    assert.strictEqual((await appel({ action: 'sauver', cle: 'ABCD2345', site: 'maths', d: { a: '2' } })).ok, true);
+    assert.strictEqual((await appel({ action: 'charger', cle: 'ABCD2345' }, '2.2.2.2')).existe, true);
+  } finally { Date.now = vrai; }
+}
 console.log('OK worker', c, ge, pa);

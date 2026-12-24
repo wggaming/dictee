@@ -28,7 +28,7 @@
 .chemin{list-style:none;padding:0;margin:12px 0 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}
 .chemin button{width:100%;min-height:50px;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);background:var(--bg);font-size:24px;cursor:pointer;padding:0;filter:grayscale(.7);opacity:.75}
 .chemin .fait button{border-style:solid;border-color:var(--ok);filter:none;opacity:1}
-.chemin .colle button{border-style:solid;border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--card));filter:none;opacity:1}
+.chemin .colle button{border-style:solid;border-color:var(--gold);background:var(--card);background:color-mix(in srgb,var(--gold) 18%,var(--card));filter:none;opacity:1}
 .chemin .suite button{border-style:solid;border-color:var(--on);filter:none;opacity:1;animation:fid-pulse 1.6s ease-in-out infinite}
 @keyframes fid-pulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.chemin .suite button{animation:none}}

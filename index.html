@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dictée en ligne lue à voix haute, du CP au CM2 : l'enfant s'entraîne seul</title>
-<meta name="description" content="Dictées gratuites lues à voix haute pour les enfants du CP au CM2. Gros bouton pause, réécouter un morceau ou la phrase, correction affichée à la fin. Sur téléphone et tablette, sans inscription.">
+<meta name="description" content="Dictées gratuites lues à voix haute, du CP au CM2 : pause, réécoute et correction affichée à la fin. Sur téléphone et tablette, sans inscription.">
 <link rel="canonical" href="https://dictee.wagramconseil.fr/">
 <meta property="og:title" content="Ma dictée : des dictées lues à voix haute, l'enfant s'entraîne seul">
 <meta property="og:description" content="Du CP au CM2. Pause, réécoute, correction affichée. Gratuit, sur téléphone et tablette.">
@@ -123,7 +123,7 @@
   <!-- 2. Liste des dictées d'un niveau -->
   <section class="ecran" id="ecran-niveau" hidden>
     <button class="retour" type="button" data-nav="accueil">← Classes</button>
-    <h1 id="niveau-titre"></h1>
+    <h2 class="h1" id="niveau-titre"></h2>
     <p class="lead" id="niveau-intro"></p>
     <button class="gros secondaire" type="button" id="btn-hasard">🎲 Une dictée au hasard</button>
     <button class="gros secondaire" type="button" id="btn-regles-niveau" hidden>🎯 Choisir les règles à travailler</button>
@@ -133,7 +133,7 @@
   <!-- 2b. Dictée sur des règles choisies -->
   <section class="ecran" id="ecran-regles" hidden>
     <button class="retour" type="button" data-nav="accueil">← Accueil</button>
-    <h1>Les règles que je veux travailler</h1>
+    <h2 class="h1">Les règles que je veux travailler</h2>
     <p class="lead">Touche une ou plusieurs règles, choisis la difficulté : le site invente ta dictée.</p>
     <p class="petit-titre">Ta classe</p><div class="niveaux mini" id="regles-niveaux"></div>
     <div id="regles-liste"></div>
@@ -154,7 +154,7 @@
     <button class="retour" type="button" id="retour-pret">← Dictées</button>
     <div class="pret">
       <div class="crayon">📝</div>
-      <h1>Prends ta feuille et ton crayon</h1>
+      <h2 class="h1">Prends ta feuille et ton crayon</h2>
       <p class="lead">Écris ton prénom et la date. Quand tu es prêt, appuie sur le gros bouton.</p>
       <fieldset class="seg vitesse-voix" id="vitesse-pret"><legend>Vitesse de la voix</legend>
         <label><input type="radio" name="voixv" value="lente"> 🐢 Lente</label>
@@ -202,7 +202,7 @@
   <section class="ecran" id="ecran-fin" hidden>
     <div class="pret">
       <div class="crayon">🎉</div>
-      <h1>Bravo, c'est fini !</h1>
+      <h2 class="h1">Bravo, c'est fini !</h2>
       <p class="lead"><b>Ne corrige rien pour l'instant.</b> Prends d'abord ta copie en photo, telle que tu l'as écrite : le site va trouver tes fautes et t'expliquer les règles.</p>
       <button class="gros principal" type="button" id="btn-fin-photo">📷 Photographier ma copie</button>
       <button class="gros secondaire" type="button" id="btn-fin-seul">Je me corrige seul (voir le texte)</button>
@@ -211,7 +211,7 @@
 
   <!-- 5. Correction -->
   <section class="ecran" id="ecran-correction" hidden>
-    <h1>Je me corrige</h1>
+    <h2 class="h1">Je me corrige</h2>
     <p class="lead">Prends un <b style="color:var(--faute)">stylo rouge</b> 🖍️ et compare avec ta feuille, mot par mot. Corrige tes erreurs directement sur ta feuille, et <b>touche ici les mots où tu t'es trompé.</b></p>
     <div class="texte" id="texte-correction"></div>
     <p class="score" id="score"></p>
@@ -238,7 +238,7 @@
   <!-- 6. Photo (leçon ou copie) -->
   <section class="ecran" id="ecran-photo" hidden>
     <button class="retour" type="button" data-nav="accueil" id="photo-retour">← Accueil</button>
-    <h1 id="photo-titre">Ma leçon en photo</h1>
+    <h2 class="h1" id="photo-titre">Ma leçon en photo</h2>
     <p class="lead" id="photo-aide">Pose la leçon à plat, bien éclairée, et prends-la en entier.</p>
     <div id="photo-niveau-bloc"><p class="petit-titre">Ta classe</p><div class="niveaux mini" id="photo-niveaux"></div><p class="muted" id="photo-niveau-aide" hidden>Choisis d'abord ta classe : la dictée sera écrite et lue à ton niveau.</p></div>
     <label class="gros principal fichier"><input type="file" accept="image/*" capture="environment" id="photo-input">📷 Prendre la photo</label>

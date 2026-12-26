@@ -50,10 +50,15 @@ assert.strictEqual(await verifierCode('GE' + ge.slice(2).replace(/^-?./, m => m)
 assert.strictEqual(await verifierCode('FR' + ge.slice(2), 'graine-test'), false); // un code GE maquillé en FR est refusé
 assert.notStrictEqual(ge.slice(3), (await codeNumero('graine-test', 7)).slice(3));
 reponse = { id: 'tr_GEO1', _links: { checkout: { href: 'https://www.mollie.com/checkout/g' } } };
-assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'geo', page: '/france.html' }), { url: 'https://www.mollie.com/checkout/g', paiement: 'tr_GEO1' });
+assert.deepStrictEqual(await acheterJeu(env, 'https://geographie.wagramconseil.fr', { produit: 'geo', page: '/france.html' }), { url: 'https://www.mollie.com/checkout/g', paiement: 'tr_GEO1', retour: 'https://geographie.wagramconseil.fr/france.html' });
 assert.strictEqual(dernier.body.amount.value, '4.99');
 assert.strictEqual(dernier.body.redirectUrl, 'https://geographie.wagramconseil.fr/france.html?achat=1');
 assert(!dernier.body.webhookUrl && !dernier.body.metadata.app);
+// page centrale du Pass (26/12/2026) : retour sur la même page, site de vente et provenance notés, valeurs inconnues ignorées
+const cp = await acheterJeu(env, 'https://jeux.wagramconseil.fr', { produit: 'pass', page: '/', de: 'maths' });
+assert.strictEqual(cp.retour, 'https://jeux.wagramconseil.fr/pass-famille.html'); assert.strictEqual(dernier.body.redirectUrl, cp.retour + '?achat=1');
+assert.strictEqual(dernier.body.metadata.site, 'jeux'); assert.strictEqual(dernier.body.metadata.de, 'maths');
+await acheterJeu(env, 'https://maths.wagramconseil.fr', { produit: 'pass', page: '/', de: '<b>' }); assert.strictEqual(dernier.body.metadata.site, 'maths'); assert(!('de' in dernier.body.metadata));
 await acheterJeu(env, 'https://pirate.example', { produit: 'frise', page: '/../x' });
 assert.strictEqual(dernier.body.redirectUrl, 'https://histoire.wagramconseil.fr/?achat=1'); // frise demandée d'ailleurs : retour sur le site histoire
 await acheterJeu(env, 'https://histoire.wagramconseil.fr', { produit: 'frise', page: '/' });

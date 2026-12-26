@@ -23,7 +23,7 @@ for (const n of ctx.N) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dictée ${n.nom} en ligne gratuite (${n.age}), lue à voix haute, corrigée</title>
+<title>Dictée ${n.nom} en ligne gratuite (${n.age}), lue à voix haute</title>
 <meta name="description" content="${ctx.D[n.id].length} dictées de ${n.nom} (${n.age}) lues à voix haute, avec pause, réécoute et correction affichée. Gratuit, sans inscription, sur téléphone ou tablette.">
 <link rel="canonical" href="${SITE}${f}">
 <meta property="og:title" content="Dictée ${n.nom} en ligne, lue à voix haute">

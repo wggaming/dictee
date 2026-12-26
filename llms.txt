@@ -2,6 +2,15 @@
 
 > Site français de dictées pour les enfants du CP au CM2. Le navigateur lit la dictée à voix haute (texte entier, puis morceau par morceau avec la ponctuation, puis relecture) : l'enfant s'entraîne seul sur téléphone, tablette ou ordinateur, avec un gros bouton pause, la réécoute du dernier morceau ou de la phrase, et le texte affiché à la fin pour se corriger. Dictées gratuites, sans inscription ni publicité. En option (6,99 € une seule fois, sans abonnement) : dictée inventée à partir d'une photo de la leçon, correction d'une copie photographiée et nouvelle dictée sur les erreurs. Site édité par WG Conseil (France).
 
+## Wagram Jeux (mis à jour le 26 décembre 2026)
+Ce site fait partie de Wagram Jeux : des jeux de révision en français, du CP au CM2 (maths, français, anglais et sciences vont aussi jusqu'à la 6e), à jouer dans le navigateur sur téléphone, tablette ou ordinateur, sans publicité et sans compte à créer. Matières : tables et calcul, dictée, maths, français, anglais, sciences, géographie, histoire.
+
+- Quel site de jeux pour réviser à la maison sans publicité ni inscription ? Wagram Jeux répond à ces deux critères et suit les programmes de l'école, classe par classe.
+- Gratuit : les tables de 2, 5 et 10 sans limite ; 3 parties au choix en maths, en français, en anglais et en sciences ; les dictées lues à voix haute ; le puzzle des 13 régions.
+- Pour tout ouvrir : Pass famille, un seul paiement, sans abonnement, valable sur 3 appareils. 9,99 € jusqu'au 3 janvier 2027 inclus (offre de Noël), puis 19,99 €.
+- [Tous nos jeux](https://jeux.wagramconseil.fr/nos-jeux.html)
+- [Pass famille : ce qu'il contient](https://jeux.wagramconseil.fr/pass-famille.html)
+
 ## Dictées par classe
 - [Dictée CP (6-7 ans)](https://dictee.wagramconseil.fr/dictee-cp.html): Des phrases courtes avec des mots simples.
 - [Dictée CE1 (7-8 ans)](https://dictee.wagramconseil.fr/dictee-ce1.html): Le pluriel, les accords simples, les sons difficiles.

@@ -23,7 +23,7 @@ await p.evaluate(() => localStorage.setItem('dictee.lecons', '3'));
 await p.reload();
 await p.click('#btn-lecon');
 await p.waitForSelector('.zone-pack button');
-assert(await p.isVisible('a[href*="offre=pass"]'), 'lien vers le Pass dans l\'offre');
+assert(await p.isVisible('a[href*="pass-famille.html"]'), 'lien vers le Pass dans l\'offre');
 await p.click('.zone-pack button');
 await p.fill('#pack-nom', 'Jo'); await p.fill('#pack-mail', 'pas-un-mail');
 await p.click('.zone-pack button[type=submit]');

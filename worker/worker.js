@@ -26,7 +26,7 @@
  *   compte_mail  { cle, mail }                  -> { ok:true }   (mail du parent, facultatif : le script Google lui envoie le code du compte)
  *   compte_oubli { mail }                       -> { ok:true }   (renvoie par mail le ou les codes liés à cette adresse ; répond ok même si rien n'est trouvé)
  *   compte_info  { cle }                        -> { mail, prenoms }   (appelé par le script Google seulement, sans en-tête Origin)
- *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e'|'duo', page, classes?:['CP','CM1'], mail? } -> { url, paiement }   (mail facultatif : reçu et code par mail)
+ *   acheter_jeu { produit:'geo'|'frise'|'maths'|'francais'|'anglais'|'sciences'|'pass'|'classe_cp'|'classe_ce1'|'classe_ce2'|'classe_cm1'|'classe_cm2'|'classe_6e'|'duo', page, classes?:['CP','CM1'], mail?, de? } -> { url, paiement, retour }   (mail facultatif : reçu et code par mail)
  * Codes : DI = Ma dictée, GE = carte de France complète, FR = frise d'histoire, MA = maths, LF = français, AN = anglais, SC = sciences, PA = Pass famille 19,99 € (vaut pour tout, y compris les photos de Ma dictée), CP/C1/C2/M1/M2 = Pass classe 9,99 € (4 matières de la classe + photos de Ma dictée), DA à DL = Pass 2 classes 16,99 € (voir DUOS). MA, LF, AN, SC (matière seule à 4,99 €) ne sont plus vendus mais restent valables.
  */
 const MODELE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -55,7 +55,9 @@ function paire(l) {
 }
 // Site de retour par produit (si l'achat ne vient pas d'un des sites de jeux)
 const SITE_JEU = { geo: 'geographie', frise: 'histoire', maths: 'maths', francais: 'francais', anglais: 'anglais', sciences: 'sciences', pass: 'geographie', classe_cp: 'maths', classe_ce1: 'maths', classe_ce2: 'maths', classe_cm1: 'maths', classe_cm2: 'maths', classe_6e: 'maths', duo: 'maths' };
-const PAGES_JEUX = ['/', '/france.html', '/frise.html'];
+const PAGES_JEUX = ['/', '/france.html', '/frise.html', '/pass-famille.html'];
+// Sites qui peuvent avoir amené l'acheteur sur la page centrale du Pass famille (26/12/2026) : gardé avec le paiement pour savoir quel site vend, sans rien sur la personne.
+const PROVENANCES = ['jeux', 'dictee', 'geographie', 'histoire', 'maths', 'francais', 'anglais', 'sciences', 'direct', 'externe'];
 const LIMITE_CODE_JOUR = 15;
 const MAX_APPAREILS = 3; // plafond d'appareils par code (décision de Matthieu, 02/12/2026)
 const LIMITE_GRATUIT_JOUR = 3;
@@ -295,9 +297,13 @@ async function acheterPack(env, site, d) {
 async function acheterJeu(env, origine, d) {
   const jeu = JEUX[d.produit];
   if (!jeu) return { erreur: 'donnees' };
-  const site = /^https?:\/\/(geographie|histoire|maths|francais|anglais|sciences)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : 'https://' + SITE_JEU[d.produit] + '.wagramconseil.fr';
-  const page = PAGES_JEUX.includes(d.page) ? d.page : '/';
+  const site = /^https?:\/\/(geographie|histoire|maths|francais|anglais|sciences|jeux)\.wagramconseil\.fr$/.test(origine) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origine) ? origine : 'https://' + SITE_JEU[d.produit] + '.wagramconseil.fr';
+  /* Sur jeux.wagramconseil.fr, seule la page du Pass famille sait afficher le code au retour. */
+  const page = /\/\/jeux\./.test(site) ? '/pass-famille.html' : PAGES_JEUX.includes(d.page) ? d.page : '/';
+  const vente = (origine.match(/^https?:\/\/([a-z]+)\.wagramconseil\.fr$/) || [])[1] || '';
   const corps = { amount: { currency: 'EUR', value: jeu.prix }, description: jeu.libelle, redirectUrl: site + page + '?achat=1', locale: 'fr_FR', metadata: { produit: d.produit } };
+  if (vente) corps.metadata.site = vente;
+  if (PROVENANCES.includes(d.de)) corps.metadata.de = d.de;
   if (jeu.noel && Date.now() < FIN_NOEL) {
     corps.amount.value = jeu.noel; corps.metadata.offre = 'noel';
     corps.description = 'Offre de Noël, ' + jeu.libelle;
@@ -320,7 +326,7 @@ async function acheterJeu(env, origine, d) {
     corps.metadata.recu = mail; corps.webhookUrl = TABLES_WEBHOOK;
   }
   const p = await mollie(env, 'POST', 'payments', corps);
-  return { url: p._links.checkout.href, paiement: p.id };
+  return { url: p._links.checkout.href, paiement: p.id, retour: site + page };
 }
 /* La 6e et le Pass famille (24/12/2026) : acheté avant le 1er janvier 2027 (heure de Paris), il l'ouvre à vie ; après, non.
    Un code ne porte pas de date : on note donc seulement les codes achetés APRÈS (clé n6:<code>). Tout code sans note garde la 6e. */

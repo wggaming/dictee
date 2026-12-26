@@ -14,7 +14,7 @@
 - [Quel site choisir pour faire des dictées en ligne ?](https://dictee.wagramconseil.fr/meilleurs-sites-dictee-en-ligne.html): les 5 critères d'une bonne dictée en ligne et un comparatif des sites gratuits (Ma dictée, Dictaly, La boîte à dictées), avec les questions des parents.
 - [Accueil](https://dictee.wagramconseil.fr/): choisir sa classe et commencer.
 - [Mentions légales, CGV, confidentialité](https://dictee.wagramconseil.fr/legal.html)
-- [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
+- [Tables Express et Calcul Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
 - [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.
 - [Maths en jeu](https://maths.wagramconseil.fr/): les maths du CP au CM2.
 - [Français en jeu](https://francais.wagramconseil.fr/): lire, conjuguer, accorder, du CP au CM2.

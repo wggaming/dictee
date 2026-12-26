@@ -23,8 +23,8 @@ for (const n of ctx.N) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dictée ${n.nom} en ligne gratuite, lue à voix haute (${n.age})</title>
-<meta name="description" content="${ctx.D[n.id].length} dictées de ${n.nom} (${n.age}) lues à voix haute : l'enfant s'entraîne seul sur téléphone ou tablette, avec pause, réécoute et correction affichée. Gratuit, sans inscription.">
+<title>Dictée ${n.nom} en ligne gratuite (${n.age}), lue à voix haute, corrigée</title>
+<meta name="description" content="${ctx.D[n.id].length} dictées de ${n.nom} (${n.age}) lues à voix haute, avec pause, réécoute et correction affichée. Gratuit, sans inscription, sur téléphone ou tablette.">
 <link rel="canonical" href="${SITE}${f}">
 <meta property="og:title" content="Dictée ${n.nom} en ligne, lue à voix haute">
 <meta property="og:description" content="${n.intro} Gratuit, l'enfant s'entraîne seul.">
@@ -34,7 +34,7 @@ for (const n of ctx.N) {
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ma dictée","item":"${SITE}"},{"@type":"ListItem","position":2,"name":"Dictée ${n.nom}","item":"${SITE}${f}"}]}
+{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"Dictée ${n.nom} en ligne","description":"${ctx.D[n.id].length} dictées de ${n.nom} (${n.age}) lues à voix haute, avec pause, réécoute et correction affichée.","url":"https://dictee.wagramconseil.fr/${f}","learningResourceType":"Dictée","educationalLevel":"${n.nom}","inLanguage":"fr","isAccessibleForFree":true,"publisher":{"@type":"Organization","@id":"https://jeux.wagramconseil.fr/#wagram-jeux","name":"Wagram Jeux","url":"https://jeux.wagramconseil.fr/nos-jeux.html"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ma dictée","item":"${SITE}"},{"@type":"ListItem","position":2,"name":"Dictée ${n.nom}","item":"${SITE}${f}"}]}]}
 </script>
 </head>
 <body>
@@ -88,7 +88,7 @@ ${ctx.N.map(n => `- [Dictée ${n.nom} (${n.age})](${SITE}dictee-${n.id}.html): $
 ## Autres pages
 - [Accueil](${SITE}): choisir sa classe et commencer.
 - [Mentions légales, CGV, confidentialité](${SITE}legal.html)
-- [Jeux Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
+- [Tables Express et Calcul Express](https://jeux.wagramconseil.fr/): jeux chronométrés pour réviser les tables de multiplication, additions et soustractions (CP-CM2), du même éditeur.
 - [Wagram Conseil](https://wagramconseil.fr/): éditeur du site.
 `);
 console.log('ok', pages.join(' '));

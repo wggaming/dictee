@@ -20,7 +20,7 @@
  *   verifier { code }                          -> { ok:true, produit:'DI'|'GE'|'FR'|'PA'|'MA'|'LF'|'AN'|'SC'|'CP'|'C1'|'C2'|'M1'|'M2'|'S6'|'DA'…'DL' }
  *   appareil { code, appareil }             -> { ok:true } ou { erreur:'appareils' }   (codes Tables Express TE-/PA- vérifiés par la page jeux.wagramconseil.fr : ici, seul le plafond d'appareils)
  *   Toute action avec un code accepte aussi « appareil » (identifiant aléatoire de l'appareil, cookie wg_appareil) : au plus 3 appareils par code (voir plafond()).
- *   sauver   { cle, site, d?, t?, p?, tp? }      -> { ok:true }   (sauvegarde du profil et de la progression, voir sauvegarde.js des sites : d = localStorage du site, p = cookies partagés)
+ *   sauver   { cle, site, d?, t?, p?, tp?, pass? } -> { ok:true }   (sauvegarde du profil et de la progression, voir sauvegarde.js des sites : d = localStorage du site, p = cookies partagés, pass = codes d'achat)
  *   charger  { cle, site }                      -> { ok:true, existe, site:{t,d}|null, partage:{t,d}|null }
  *   effacer  { cle }                            -> { ok:true }   (supprime la sauvegarde en ligne)
  *   compte_mail  { cle, mail }                  -> { ok:true }   (mail du parent, facultatif : le script Google lui envoie le code du compte)
@@ -167,10 +167,11 @@ async function sauvegarde(env, d) {
     if (v.length > SAUVE_MAX) return { erreur: 'taille' };
     ecritures.push(kv.put('s:' + cle + ':' + site, v, { expirationTtl: SAUVE_DUREE }));
   }
-  if (d.p && typeof d.p === 'object') {
-    const o = {};
-    SAUVE_PARTAGE.forEach(k => { if (typeof d.p[k] === 'string') o[k] = d.p[k].slice(0, 600); });
+  const aPartage = d.p && typeof d.p === 'object', aPass = typeof d.pass === 'string' && d.pass;
+  if (aPartage || aPass) {
     const avant = await kv.get('s:' + cle, 'json'); // garder le mail du parent, que la page n'envoie pas
+    const o = aPartage ? {} : Object.assign({}, avant && avant.d);
+    if (aPartage) SAUVE_PARTAGE.forEach(k => { if (typeof d.p[k] === 'string') o[k] = d.p[k].slice(0, 600); });
     /* profils supprimés : on additionne (un appareil pas encore à jour ne doit pas les faire revenir), et on les retire des prénoms */
     const ok = x => /^p[a-z0-9]{1,15}$/.test(x) && x !== 'p1';
     const x = [...new Set([...String(avant && avant.d && avant.d.wg_enfants_x || '').split('.'), ...String(o.wg_enfants_x || '').split('.')].filter(ok))].slice(0, 20);
@@ -179,7 +180,9 @@ async function sauvegarde(env, d) {
       if (o.wg_enfants) o.wg_enfants = o.wg_enfants.split('|').filter(e => !x.includes(e.split('~')[0])).join('|');
       if (x.includes(o.wg_enfant)) o.wg_enfant = 'p1';
     }
-    ecritures.push(kv.put('s:' + cle, JSON.stringify(Object.assign({ t: t(d.tp), d: o }, avant && avant.mail ? { mail: avant.mail } : {})), { expirationTtl: SAUVE_DUREE }));
+    /* 28/12 : les codes d'achat suivent le compte (on les additionne) ; chaque appareil les fait vérifier avant de les garder, avec le plafond de 3 appareils. */
+    const pass = [...new Set((String(avant && avant.pass || '') + '.' + (aPass ? d.pass.slice(0, 200) : '')).split('.').filter(x => /^[A-Z][A-Z0-9]-?[A-Z0-9]{4,5}-?[A-Z0-9]{5}$/.test(x)))].slice(0, 6).join('.');
+    ecritures.push(kv.put('s:' + cle, JSON.stringify(Object.assign({ t: t(aPartage ? d.tp : avant && avant.t), d: o }, pass ? { pass } : {}, avant && avant.mail ? { mail: avant.mail } : {})), { expirationTtl: SAUVE_DUREE }));
   }
   await Promise.all(ecritures);
   return { ok: true };

@@ -141,6 +141,12 @@ assert((await retour(env, 'tr_NOEL')).code.startsWith('PA-'));
     await appel({ action: 'sauver', cle: 'ABCD2345', site: 'maths', d: { a: '1' }, p: { wg_classe: 'CP', wg_hors_stats: '1' } });
     for (let i = 0; i < 60; i++) assert.strictEqual((await appel({ action: 'charger', cle: 'ABCD2345', site: 'maths' })).existe, true);
     assert.strictEqual((await appel({ action: 'charger', cle: 'ABCD2345' })).partage.d.wg_hors_stats, '1');
+    /* 28/12 : les codes d'achat suivent le compte, on les additionne, et un envoi sans eux ne les efface pas */
+    await appel({ action: 'sauver', cle: 'PASS2345', site: 'jeux', p: { wg_classe: 'CE1' }, pass: 'C1-ABCDE-FGHJK.<x>' });
+    await appel({ action: 'sauver', cle: 'PASS2345', site: 'jeux', pass: 'PA-ABCDE-FGHJK.C1-ABCDE-FGHJK' });
+    await appel({ action: 'sauver', cle: 'PASS2345', site: 'jeux', p: { wg_classe: 'CM1' } });
+    const sp = (await appel({ action: 'charger', cle: 'PASS2345' })).partage;
+    assert.strictEqual(sp.pass, 'C1-ABCDE-FGHJK.PA-ABCDE-FGHJK'); assert.strictEqual(sp.d.wg_classe, 'CM1');
     for (let i = 0; i < 40; i++) assert.strictEqual((await appel({ action: i % 2 ? 'charger' : 'effacer', cle: 'INCONNU' + (i % 9) })).existe, false);
     for (const action of ['charger', 'effacer', 'compte_mail']) assert.strictEqual((await appel({ action, cle: 'ABCD2345', mail: 'a@b.fr' })).erreur, 'limite', action);
     assert.strictEqual((await appel({ action: 'sauver', cle: 'ABCD2345', site: 'maths', d: { a: '2' } })).ok, true);
